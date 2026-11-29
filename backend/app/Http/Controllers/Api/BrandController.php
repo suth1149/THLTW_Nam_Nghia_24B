@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\BrandResource;
+use App\Models\Brand;
+
+class BrandController extends Controller
+{
+    // Lấy chi tiết theo ID
+    public function showById($id): BrandResource
+    {
+        $brand = Brand::findOrFail($id);
+        return new BrandResource($brand);
+    }
+
+    // Lấy chi tiết theo Slug
+    public function showBySlug($slug): BrandResource
+    {
+        $brand = Brand::where('slug', $slug)->firstOrFail();
+        return new BrandResource($brand);
+    }
+}
