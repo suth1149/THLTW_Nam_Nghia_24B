@@ -5,9 +5,21 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ProductController extends Controller
 {
+    // Lấy danh sách sản phẩm
+    public function index(): AnonymousResourceCollection
+    {
+        $products =  Product::approved()
+            ->with(['category','brand'])
+            ->orderByDesc('id')
+            ->paginate(12);
+
+        return ProductResource::collection($products);
+    }
+
     // Lấy chi tiết theo ID
     public function showById($id): ProductResource
     {
