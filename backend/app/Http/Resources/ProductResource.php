@@ -11,10 +11,12 @@ class ProductResource extends JsonResource
     {
         return [
             'id'          => $this->id,
+            'shop_id'     => $this->shop_id,
             'name'        => $this->name,
             'slug'        => $this->slug,
             'description' => $this->description,
             'thumbnail'   => $this->thumbnail,
+            'status'      => $this->status,
             'views_count' => $this->views_count,
             'sold_count'  => $this->sold_count,
             'category'    => new CategoryResource($this->whenLoaded('category')),
