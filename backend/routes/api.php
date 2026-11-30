@@ -7,7 +7,7 @@ use App\Http\Controllers\Api\ProductController;
 
 
 // Category Routes
-Route::get('/catergories', [CategoryController::class, 'index']);
+Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{id}', [CategoryController::class, 'showById'])->whereNumber('id');
 Route::get('/categories/slug/{slug}', [CategoryController::class, 'showBySlug']);
 
