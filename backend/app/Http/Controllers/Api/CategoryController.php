@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class CategoryController extends Controller
@@ -43,8 +42,8 @@ class CategoryController extends Controller
         return new CategoryResource($category);
     }
 
-        // POST /api/categories
-    public function store(CategoryRequest $request): JsonResponse
+    // POST /api/categories
+    public function store(CategoryRequest $request)
     {
         $category = Category::create($request->validated());
 
@@ -63,11 +62,10 @@ class CategoryController extends Controller
     }
 
     // DELETE /api/categories/{id}
-    public function destroy(int $id): JsonResponse
+    public function destroy(int $id)
     {
         $category = Category::findOrFail($id);
 
-        // Không xóa nếu còn danh mục con hoặc còn sản phẩm (tránh lỗi khóa ngoại)
         if ($category->children()->exists() || $category->products()->exists()) {
             return response()->json([
                 'message' => 'Không thể xóa: danh mục còn danh mục con hoặc sản phẩm.',

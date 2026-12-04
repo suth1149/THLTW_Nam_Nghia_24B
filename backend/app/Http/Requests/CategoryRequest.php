@@ -17,8 +17,6 @@ class CategoryRequest extends FormRequest
     {
         $id = $this->route('id');
 
-        // Thêm mới (không có id): nếu không gửi slug thì tạo từ name.
-        // Sửa (có id): chỉ chuẩn hóa slug do người dùng gửi, không tự tạo lại.
         $source = $this->filled('slug')
             ? $this->input('slug')
             : (! $id ? $this->input('name') : null);
@@ -30,12 +28,11 @@ class CategoryRequest extends FormRequest
 
     public function rules(): array
     {
-        // Khi update, {id} có trong URL. Khi store thì id = null.
+
         $id = $this->route('id');
 
         $parentRules = ['nullable', 'integer', 'exists:categories,id'];
 
-        // Khi sửa: danh mục không được là cha của chính nó
         if ($id) {
             $parentRules[] = Rule::notIn([$id]);
         }
