@@ -13,6 +13,10 @@ Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{id}', [CategoryController::class, 'showById'])->whereNumber('id');
 Route::get('/categories/slug/{slug}', [CategoryController::class, 'showBySlug']);
 
+//CRUD CATE 
+Route::post('/categories', [CategoryController::class, 'store']);
+Route::put('/categories/{id}', [CategoryController::class, 'update']);
+Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
 
 
 //----------------------------------------------------------------------------------------------
@@ -21,6 +25,11 @@ Route::get('/categories/slug/{slug}', [CategoryController::class, 'showBySlug'])
 Route::get('/brands', [BrandController::class, 'index']);
 Route::get('/brands/{id}', [BrandController::class, 'showById'])->whereNumber('id');
 Route::get('/brands/slug/{slug}', [BrandController::class, 'showBySlug']);
+
+//CRUD BRAND 
+Route::post('/brands', [BrandController::class, 'store']);
+Route::put('/brands/{id}', [BrandController::class, 'update']);
+Route::delete('/brands/{id}', [BrandController::class, 'destroy']);
 
 
 
