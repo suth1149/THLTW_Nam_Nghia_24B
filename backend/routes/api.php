@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ProductController;
 // ------------------Category Routes------------------------------------------------------------
 //----------------------------------------------------------------------------------------------
 Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/categories/trashed', [CategoryController::class, 'trashed']);
 Route::get('/categories/{id}', [CategoryController::class, 'showById'])->whereNumber('id');
 Route::get('/categories/slug/{slug}', [CategoryController::class, 'showBySlug']);
 
@@ -17,6 +18,8 @@ Route::get('/categories/slug/{slug}', [CategoryController::class, 'showBySlug'])
 Route::post('/categories', [CategoryController::class, 'store']);
 Route::put('/categories/{id}', [CategoryController::class, 'update']);
 Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+Route::post('/categories/{id}/restore', [CategoryController::class, 'restore'])->whereNumber('id');
+Route::delete('/categories/{id}/force', [CategoryController::class, 'forceDestroy'])->whereNumber('id');
 
 
 //----------------------------------------------------------------------------------------------

@@ -76,4 +76,55 @@ class CategoryController extends Controller
 
         return response()->json(['message' => 'Đã xóa danh mục.']);
     }
+
+    // GET /api/categories/trashed?page=1  (danh sách đã xóa mềm)
+    public function trashed(): AnonymousResourceCollection
+    {
+        $categories = Category::onlyTrashed()
+            ->with(['children' => fn($q) => $q->onlyTrashed()])
+            ->orderByDesc('deleted_at')
+            ->paginate(12);
+
+        return CategoryResource::collection($categories);
+    }
+
+    // POST /api/categories/{id}/restore  (khôi phục)
+    public function restore(int $id)
+    {
+        $category = Category::onlyTrashed()->findOrFail($id);
+
+        // Danh mục cha đang bị xóa mềm thì phải khôi phục cha trước
+        if (
+            $category->parent_id
+            && Category::onlyTrashed()->whereKey($category->parent_id)->exists()
+        ) {
+            return response()->json([
+                'message' => 'Không thể khôi phục: danh mục cha đang bị xóa, hãy khôi phục danh mục cha trước.',
+            ], 409);
+        }
+
+        $category->restore();
+
+        return new CategoryResource($category);
+    }
+
+    // DELETE /api/categories/{id}/force  (xóa vĩnh viễn, chỉ áp dụng cho dòng đã xóa mềm)
+    public function forceDestroy(int $id)
+    {
+        $category = Category::onlyTrashed()->findOrFail($id);
+
+        // Con và sản phẩm đã xóa mềm vẫn còn khóa ngoại trỏ tới danh mục này
+        if (
+            $category->children()->withTrashed()->exists()
+            || $category->products()->withTrashed()->exists()
+        ) {
+            return response()->json([
+                'message' => 'Không thể xóa vĩnh viễn: danh mục vẫn còn danh mục con hoặc sản phẩm (kể cả đã xóa mềm).',
+            ], 409);
+        }
+
+        $category->forceDelete();
+
+        return response()->json(['message' => 'Đã xóa vĩnh viễn danh mục.']);
+    }
 }
