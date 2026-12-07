@@ -6,13 +6,27 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\ProductImage;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Product extends Model
 {
+    use HasFactory, SoftDeletes;
     protected $fillable = [
-        'shop_id', 'category_id', 'brand_id', 'name', 'slug',
-        'description', 'thumbnail', 'status', 'views_count', 'sold_count'
+        'shop_id',
+        'category_id',
+        'brand_id',
+        'name',
+        'slug',
+        'description',
+        'thumbnail',
+        'price',
+        'stock',
+        'status',
+        'views_count',
+        'sold_count',
     ];
+
 
     public function shop(): BelongsTo
     {
