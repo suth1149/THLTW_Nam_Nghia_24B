@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('slug')->unique();
             $table->string('icon')->nullable();
             $table->enum('status', ['active', 'hidden'])->default('active');
+            $table->softDeletes();
             $table->timestamps();
         });
     }
