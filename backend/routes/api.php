@@ -23,6 +23,7 @@ Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
 // ------------------Brand Routes---------------------------------------------------------------
 //----------------------------------------------------------------------------------------------
 Route::get('/brands', [BrandController::class, 'index']);
+Route::get('/brands/trashed', [BrandController::class, 'trashed']);
 Route::get('/brands/{id}', [BrandController::class, 'showById'])->whereNumber('id');
 Route::get('/brands/slug/{slug}', [BrandController::class, 'showBySlug']);
 
@@ -30,7 +31,8 @@ Route::get('/brands/slug/{slug}', [BrandController::class, 'showBySlug']);
 Route::post('/brands', [BrandController::class, 'store']);
 Route::put('/brands/{id}', [BrandController::class, 'update']);
 Route::delete('/brands/{id}', [BrandController::class, 'destroy']);
-
+Route::post('/brands/{id}/restore', [BrandController::class, 'restore'])->whereNumber('id');
+Route::delete('/brands/{id}/force', [BrandController::class, 'forceDestroy'])->whereNumber('id');
 
 
 //----------------------------------------------------------------------------------------------
