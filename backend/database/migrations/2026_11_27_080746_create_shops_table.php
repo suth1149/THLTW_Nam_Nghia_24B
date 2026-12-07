@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('banner')->nullable();
             $table->text('description')->nullable();
             $table->decimal('rating_avg', 3, 2)->default(0.00);
+            $table->softDeletes();
             $table->enum('status', ['pending', 'active', 'paused', 'banned'])->default('active');
             $table->timestamps();
 });

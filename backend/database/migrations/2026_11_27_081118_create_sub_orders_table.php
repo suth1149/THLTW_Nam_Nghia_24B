@@ -6,15 +6,12 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('sub_orders', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('order_id')->constrained()->onDelete('cascade');
-            $table->foreignId('shop_id')->constrained()->onDelete('cascade');
+            $table->foreignId('order_id')->constrained()->restrictOnDelete();
+            $table->foreignId('shop_id')->constrained()->restrictOnDelete();
             $table->string('sub_order_code')->unique();
             $table->decimal('subtotal', 15, 2);
             $table->decimal('shipping_fee', 15, 2)->default(0);
@@ -28,9 +25,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('sub_orders');

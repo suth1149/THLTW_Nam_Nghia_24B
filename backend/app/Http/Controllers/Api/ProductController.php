@@ -41,31 +41,4 @@ class ProductController extends Controller
 
         return new ProductResource($product);
     }
-
-    // CREATE
-    public function store(ProductRequest $request)
-    {
-        $product = Product::create($request->validated());
-        return (new ProductResource($product))
-            ->response()
-            ->setStatusCode(201);
-    }
-
-    // EDIT
-    public function update(ProductRequest $request, $id)
-    {
-        $product = Product::findOrFail($id);
-        $product->update($request->validated());
-        return new ProductResource($product);
-    }
-
-    // DELETE 
-    public function destroy($id)
-    {
-        $product = Product::findOrFail($id);
-        $product->delete();
-        return response()->json([
-            'message' => 'Xóa sản phẩm thành công'
-        ], 200);
-    }
 }
