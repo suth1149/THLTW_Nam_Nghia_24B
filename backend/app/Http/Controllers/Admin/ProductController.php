@@ -10,32 +10,35 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ProductController extends Controller
 {
-    // Lấy danh sách sản phẩm
+    /**
+     * Lấy danh sách tất cả sản phẩm cho Admin (không lọc status)
+     */
     public function index(): AnonymousResourceCollection
     {
-        $products =  Product::approved()
-            ->with(['category','brand'])
+        $products = Product::with(['category', 'brand'])
             ->orderByDesc('id')
             ->paginate(12);
 
         return ProductResource::collection($products);
     }
 
-    // Lấy chi tiết theo ID
+    /**
+     * Lấy chi tiết sản phẩm theo ID
+     */
     public function showById($id): ProductResource
     {
-        $product = Product::approved()
-            ->with(['category', 'brand', 'images', 'variants'])
+        $product = Product::with(['category', 'brand', 'images', 'variants'])
             ->findOrFail($id);
 
         return new ProductResource($product);
     }
 
-    // Lấy chi tiết theo Slug
+    /**
+     * Lấy chi tiết sản phẩm theo Slug
+     */
     public function showBySlug($slug): ProductResource
     {
-        $product = Product::approved()
-            ->with(['category', 'brand', 'images', 'variants'])
+        $product = Product::with(['category', 'brand', 'images', 'variants'])
             ->where('slug', $slug)
             ->firstOrFail();
 
@@ -46,6 +49,7 @@ class ProductController extends Controller
     public function store(ProductRequest $request)
     {
         $product = Product::create($request->validated());
+
         return (new ProductResource($product))
             ->response()
             ->setStatusCode(201);
@@ -56,43 +60,37 @@ class ProductController extends Controller
     {
         $product = Product::findOrFail($id);
         $product->update($request->validated());
+
         return new ProductResource($product);
     }
 
-    // DELETE 
-   public function destroy($id)
+    // DELETE (Xóa mềm)
+    public function destroy($id)
     {
         $product = Product::findOrFail($id);
-        
-        $product->delete(); // Tự động điền thời gian vào cột deleted_at
+        $product->delete();
 
         return response()->json([
             'message' => 'Đã chuyển sản phẩm vào thùng rác.'
         ], 200);
     }
 
-    /**
-     * 2. GET /api/products/trash
-     * Xem danh sách các sản phẩm đã bị xóa mềm
-     */
-    public function trash()
+    // Xem danh sách thùng rác
+    public function trashed(): AnonymousResourceCollection
     {
-        // onlyTrashed() chỉ lấy các bản ghi có deleted_at khác NULL
-        $trashedProducts = Product::onlyTrashed()->get();
+        $trashedProducts = Product::onlyTrashed()
+            ->with(['category', 'brand'])
+            ->orderByDesc('deleted_at')
+            ->get();
 
         return ProductResource::collection($trashedProducts);
     }
 
-    /**
-     * 3. PATCH /api/products/{id}/restore
-     * Khôi phục sản phẩm từ thùng rác
-     */
+    // Khôi phục từ thùng rác
     public function restore($id)
     {
-        // findOrFail thông thường sẽ không tìm thấy bản ghi đã xóa mềm, phải dùng onlyTrashed()
         $product = Product::onlyTrashed()->findOrFail($id);
-        
-        $product->restore(); // Đặt deleted_at về NULL
+        $product->restore();
 
         return response()->json([
             'message' => 'Khôi phục sản phẩm thành công.',
@@ -100,15 +98,11 @@ class ProductController extends Controller
         ], 200);
     }
 
-    /**
-     * 4. DELETE /api/products/{id}/force-delete
-     * Xóa vĩnh viễn sản phẩm khỏi CSDL MySQL
-     */
+    // Xóa vĩnh viễn
     public function forceDelete($id)
     {
         $product = Product::onlyTrashed()->findOrFail($id);
-        
-        $product->forceDelete(); // Xóa hẳn dòng này khỏi bảng MySQL
+        $product->forceDelete();
 
         return response()->json([
             'message' => 'Đã xóa vĩnh viễn sản phẩm khỏi hệ thống.'

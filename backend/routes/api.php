@@ -14,21 +14,21 @@ use App\Http\Controllers\Admin\ProductController as AdminProductController;
 
 /*
 |--------------------------------------------------------------------------
-| PUBLIC ROUTES (chỉ đọc): /api/...
+| PUBLIC ROUTES (Khách xem hàng): /api/...
 |--------------------------------------------------------------------------
 */
 
-// Category
+// Category Public
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/slug/{slug}', [CategoryController::class, 'showBySlug']);
 Route::get('/categories/{id}', [CategoryController::class, 'showById'])->whereNumber('id');
 
-// Brand
+// Brand Public
 Route::get('/brands', [BrandController::class, 'index']);
 Route::get('/brands/slug/{slug}', [BrandController::class, 'showBySlug']);
 Route::get('/brands/{id}', [BrandController::class, 'showById'])->whereNumber('id');
 
-// Product
+// Product Public
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/slug/{slug}', [ProductController::class, 'showBySlug']);
 Route::get('/products/{id}', [ProductController::class, 'showById'])->whereNumber('id');
@@ -36,38 +36,44 @@ Route::get('/products/{id}', [ProductController::class, 'showById'])->whereNumbe
 
 /*
 |--------------------------------------------------------------------------
-| ADMIN ROUTES (quản trị, CRUD, xóa mềm): /api/admin/...
+| ADMIN ROUTES (Quản trị viên CRUD, xóa mềm): /api/admin/...
 |--------------------------------------------------------------------------
 */
 Route::prefix('admin')->group(function () {
 
-    // Danh mục
-    Route::get('/categories', [AdminCategoryController::class, 'index']);
+    // ================= CATEGORIES ADMIN =================
     Route::get('/categories/trashed', [AdminCategoryController::class, 'trashed']);
+    Route::post('/categories/{id}/restore', [AdminCategoryController::class, 'restore'])->whereNumber('id');
+    Route::delete('/categories/{id}/force', [AdminCategoryController::class, 'forceDestroy'])->whereNumber('id');
+    
+    Route::get('/categories', [AdminCategoryController::class, 'index']);
     Route::get('/categories/{id}', [AdminCategoryController::class, 'showById'])->whereNumber('id');
     Route::post('/categories', [AdminCategoryController::class, 'store']);
     Route::put('/categories/{id}', [AdminCategoryController::class, 'update'])->whereNumber('id');
     Route::delete('/categories/{id}', [AdminCategoryController::class, 'destroy'])->whereNumber('id');
-    Route::post('/categories/{id}/restore', [AdminCategoryController::class, 'restore'])->whereNumber('id');
-    Route::delete('/categories/{id}/force', [AdminCategoryController::class, 'forceDestroy'])->whereNumber('id');
 
-    // Thương hiệu
-    Route::get('/brands', [AdminBrandController::class, 'index']);
+
+    // ================= BRANDS ADMIN =================
     Route::get('/brands/trashed', [AdminBrandController::class, 'trashed']);
+    Route::post('/brands/{id}/restore', [AdminBrandController::class, 'restore'])->whereNumber('id');
+    Route::delete('/brands/{id}/force', [AdminBrandController::class, 'forceDestroy'])->whereNumber('id');
+    
+    Route::get('/brands', [AdminBrandController::class, 'index']);
     Route::get('/brands/{id}', [AdminBrandController::class, 'showById'])->whereNumber('id');
     Route::post('/brands', [AdminBrandController::class, 'store']);
     Route::put('/brands/{id}', [AdminBrandController::class, 'update'])->whereNumber('id');
     Route::delete('/brands/{id}', [AdminBrandController::class, 'destroy'])->whereNumber('id');
-    Route::post('/brands/{id}/restore', [AdminBrandController::class, 'restore'])->whereNumber('id');
-    Route::delete('/brands/{id}/force', [AdminBrandController::class, 'forceDestroy'])->whereNumber('id');
 
-    // Sản phẩm
-    Route::get('/products', [AdminProductController::class, 'index']);
+
+    // ================= PRODUCTS ADMIN =================
     Route::get('/products/trashed', [AdminProductController::class, 'trashed']);
+    Route::post('/products/{id}/restore', [AdminProductController::class, 'restore'])->whereNumber('id');
+    Route::delete('/products/{id}/force', [AdminProductController::class, 'forceDestroy'])->whereNumber('id');
+    
+    Route::get('/products', [AdminProductController::class, 'index']);
+    Route::get('/products/slug/{slug}', [AdminProductController::class, 'showBySlug']);
     Route::get('/products/{id}', [AdminProductController::class, 'showById'])->whereNumber('id');
     Route::post('/products', [AdminProductController::class, 'store']);
     Route::put('/products/{id}', [AdminProductController::class, 'update'])->whereNumber('id');
     Route::delete('/products/{id}', [AdminProductController::class, 'destroy'])->whereNumber('id');
-    Route::post('/products/{id}/restore', [AdminProductController::class, 'restore'])->whereNumber('id');
-    Route::delete('/products/{id}/force', [AdminProductController::class, 'forceDestroy'])->whereNumber('id');
 });
