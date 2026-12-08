@@ -10,12 +10,13 @@ return new class extends Migration
     {
         Schema::create('order_details', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('sub_order_id')->constrained()->restrictOnDelete();
-            $table->foreignId('product_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('order_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('product_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('product_variant_id')->constrained('product_variants')->cascadeOnDelete();
             $table->string('product_name');
-            $table->string('product_thumbnail')->nullable();
+            $table->string('variant_info')->nullable(); 
             $table->decimal('price', 15, 2);
-            $table->unsignedInteger('quantity');
+            $table->integer('quantity');
             $table->decimal('total_price', 15, 2);
             $table->timestamps();
         });

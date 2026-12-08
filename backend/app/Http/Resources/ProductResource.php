@@ -10,28 +10,39 @@ class ProductResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'          => $this->id,
-            'shop_id'     => $this->shop_id,
-            'name'        => $this->name,
-            'slug'        => $this->slug,
-            'description' => $this->description,
-            'thumbnail'   => $this->thumbnail,
-            'status'      => $this->status,
-            'views_count' => $this->views_count,
-            'sold_count'  => $this->sold_count,
-            'category'    => new CategoryResource($this->whenLoaded('category')),
-            'brand'       => new BrandResource($this->whenLoaded('brand')),
-            'images'      => $this->whenLoaded('images', function () {
-                return $this->images->pluck('image_path');
+            'id'              => $this->id,
+            'name'            => $this->name,
+            'slug'            => $this->slug,
+            'description'     => $this->description,
+            'specifications'  => $this->specifications,
+            'thumbnail'       => $this->thumbnail,
+            'warranty_months' => $this->warranty_months,
+            'is_featured'     => (bool) $this->is_featured,
+            'status'          => $this->status,
+            'created_at'      => $this->created_at?->format('Y-m-d H:i:s'),
+            
+            // Thông tin danh mục & thương hiệu khi được Eager Load
+            'category'        => new CategoryResource($this->whenLoaded('category')),
+            'brand'           => new BrandResource($this->whenLoaded('brand')),
+            
+            // Bộ ảnh sản phẩm
+            'images'          => $this->whenLoaded('images', function () {
+                return $this->images->pluck('image');
             }),
-            'variants'    => $this->whenLoaded('variants', function () {
+
+            // Danh sách biến thể nhạc cụ (Màu sắc, EQ, Size, Giá, Kho)
+            'variants'        => $this->whenLoaded('variants', function () {
                 return $this->variants->map(function ($variant) {
                     return [
                         'id'             => $variant->id,
                         'sku'            => $variant->sku,
-                        'price'          => $variant->price,
-                        'sale_price'     => $variant->sale_price,
-                        'stock_quantity' => $variant->stock_quantity,
+                        'color'          => $variant->color,
+                        'has_eq'         => (bool) $variant->has_eq,
+                        'size'           => $variant->size,
+                        'price'          => (float) $variant->price,
+                        'original_price' => $variant->original_price ? (float) $variant->original_price : null,
+                        'stock'          => (int) $variant->stock,
+                        'image'          => $variant->image,
                     ];
                 });
             }),

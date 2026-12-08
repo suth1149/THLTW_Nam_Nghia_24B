@@ -10,25 +10,25 @@ return new class extends Migration
     {
         Schema::create('products', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('shop_id')->constrained()->restrictOnDelete();
-            $table->foreignId('category_id')->constrained()->restrictOnDelete();
-            $table->foreignId('brand_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('category_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('brand_id')->constrained()->cascadeOnDelete();
             $table->string('name');
             $table->string('slug')->unique();
             $table->longText('description')->nullable();
-            $table->string('thumbnail');
-            $table->decimal('price', 15, 2);
-            $table->unsignedInteger('stock')->default(0);
-            $table->enum('status', ['draft', 'pending', 'approved', 'rejected', 'hidden'])->default('approved');
-            $table->unsignedBigInteger('views_count')->default(0);
-            $table->unsignedBigInteger('sold_count')->default(0);
-            $table->softDeletes();
+            $table->text('specifications')->nullable();
+            $table->string('thumbnail')->nullable();
+            $table->integer('warranty_months')->default(12);
+            $table->boolean('is_featured')->default(false);
+            $table->enum('status', ['approved', 'pending', 'draft', 'rejected'])->default('approved');
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 
     public function down(): void
     {
+        Schema::disableForeignKeyConstraints();
         Schema::dropIfExists('products');
+        Schema::enableForeignKeyConstraints();
     }
 };
