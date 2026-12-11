@@ -10,9 +10,6 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ProductController extends Controller
 {
-    /**
-     * Lấy danh sách tất cả sản phẩm cho Admin (không lọc status)
-     */
     public function index(): AnonymousResourceCollection
     {
         $products = Product::with(['category', 'brand'])
@@ -22,9 +19,6 @@ class ProductController extends Controller
         return ProductResource::collection($products);
     }
 
-    /**
-     * Lấy chi tiết sản phẩm theo ID
-     */
     public function showById($id): ProductResource
     {
         $product = Product::with(['category', 'brand', 'images', 'variants'])
@@ -33,9 +27,6 @@ class ProductController extends Controller
         return new ProductResource($product);
     }
 
-    /**
-     * Lấy chi tiết sản phẩm theo Slug
-     */
     public function showBySlug($slug): ProductResource
     {
         $product = Product::with(['category', 'brand', 'images', 'variants'])
@@ -64,7 +55,7 @@ class ProductController extends Controller
         return new ProductResource($product);
     }
 
-    // DELETE (Xóa mềm)
+    // DELETE 
     public function destroy($id)
     {
         $product = Product::findOrFail($id);
@@ -75,7 +66,6 @@ class ProductController extends Controller
         ], 200);
     }
 
-    // Xem danh sách thùng rác
     public function trashed(): AnonymousResourceCollection
     {
         $trashedProducts = Product::onlyTrashed()
@@ -86,7 +76,6 @@ class ProductController extends Controller
         return ProductResource::collection($trashedProducts);
     }
 
-    // Khôi phục từ thùng rác
     public function restore($id)
     {
         $product = Product::onlyTrashed()->findOrFail($id);
@@ -98,8 +87,7 @@ class ProductController extends Controller
         ], 200);
     }
 
-    // Xóa vĩnh viễn
-    public function forceDelete($id)
+    public function forceDestroy($id)
     {
         $product = Product::onlyTrashed()->findOrFail($id);
         $product->forceDelete();

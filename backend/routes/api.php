@@ -12,11 +12,11 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 
-/*
+/*-------------------------------------------------------------------------
 |--------------------------------------------------------------------------
 | PUBLIC ROUTES (Khách xem hàng): /api/...
 |--------------------------------------------------------------------------
-*/
+-------------------------------------------------------------------------*/
 
 // Category Public
 Route::get('/categories', [CategoryController::class, 'index']);
@@ -34,12 +34,13 @@ Route::get('/products/slug/{slug}', [ProductController::class, 'showBySlug']);
 Route::get('/products/{id}', [ProductController::class, 'showById'])->whereNumber('id');
 
 
-/*
+/*-------------------------------------------------------------------------
 |--------------------------------------------------------------------------
 | ADMIN ROUTES (Quản trị viên CRUD, xóa mềm): /api/admin/...
 |--------------------------------------------------------------------------
-*/
-Route::prefix('admin')->group(function () {
+-------------------------------------------------------------------------*/
+
+Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function () {
 
     // ================= CATEGORIES ADMIN =================
     Route::get('/categories/trashed', [AdminCategoryController::class, 'trashed']);

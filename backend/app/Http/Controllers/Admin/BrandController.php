@@ -11,7 +11,6 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class BrandController extends Controller
 {
-    // GET /api/admin/brands?page=1&search=nike
     public function index(Request $request): AnonymousResourceCollection
     {
         $brands = Brand::query()
@@ -22,14 +21,12 @@ class BrandController extends Controller
         return BrandResource::collection($brands);
     }
 
-    // GET /api/admin/brands/{id}
     public function showById($id): BrandResource
     {
         $brand = Brand::findOrFail($id);
         return new BrandResource($brand);
     }
 
-    // POST /api/admin/brands
     public function store(BrandRequest $request)
     {
         $brand = Brand::create($request->validated());
@@ -39,7 +36,6 @@ class BrandController extends Controller
             ->setStatusCode(201);
     }
 
-    // PUT /api/admin/brands/{id}
     public function update(BrandRequest $request, int $id): BrandResource
     {
         $brand = Brand::findOrFail($id);
@@ -48,7 +44,6 @@ class BrandController extends Controller
         return new BrandResource($brand);
     }
 
-    // DELETE /api/admin/brands/{id}  (xóa mềm)
     public function destroy(int $id)
     {
         $brand = Brand::findOrFail($id);
@@ -64,7 +59,6 @@ class BrandController extends Controller
         return response()->json(['message' => 'Đã xóa thương hiệu.']);
     }
 
-    // GET /api/admin/brands/trashed?page=1  (danh sách đã xóa mềm)
     public function trashed(): AnonymousResourceCollection
     {
         $brands = Brand::onlyTrashed()
@@ -74,7 +68,6 @@ class BrandController extends Controller
         return BrandResource::collection($brands);
     }
 
-    // POST /api/admin/brands/{id}/restore  (khôi phục)
     public function restore(int $id)
     {
         $brand = Brand::onlyTrashed()->findOrFail($id);
@@ -83,12 +76,10 @@ class BrandController extends Controller
         return new BrandResource($brand);
     }
 
-    // DELETE /api/admin/brands/{id}/force  (xóa vĩnh viễn)
     public function forceDestroy(int $id)
     {
         $brand = Brand::onlyTrashed()->findOrFail($id);
 
-        // Sản phẩm đã xóa mềm vẫn còn khóa ngoại trỏ tới thương hiệu này
         if ($brand->products()->withTrashed()->exists()) {
             return response()->json([
                 'message' => 'Không thể xóa vĩnh viễn: thương hiệu vẫn còn sản phẩm (kể cả đã xóa mềm).',

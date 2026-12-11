@@ -23,6 +23,11 @@ class Product extends Model
         'status',
     ];
 
+    protected $casts = [
+        'is_featured'     => 'boolean',
+        'warranty_months' => 'integer',
+    ];
+
     public function category()
     {
         return $this->belongsTo(Category::class);
@@ -33,7 +38,6 @@ class Product extends Model
         return $this->belongsTo(Brand::class);
     }
 
-    
     public function variants()
     {
         return $this->hasMany(ProductVariant::class);
@@ -42,6 +46,11 @@ class Product extends Model
     public function images()
     {
         return $this->hasMany(ProductImage::class);
+    }
+
+    public function orderDetails()
+    {
+        return $this->hasMany(OrderDetail::class);
     }
 
     public function scopeApproved($query)

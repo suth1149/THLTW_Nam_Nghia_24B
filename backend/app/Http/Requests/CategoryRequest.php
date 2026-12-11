@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Category;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -31,7 +32,11 @@ class CategoryRequest extends FormRequest
 
         $id = $this->route('id');
 
-        $parentRules = ['nullable', 'integer', 'exists:categories,id'];
+        $parentRules = [
+            'nullable',
+            'integer',
+            Rule::exists('categories', 'id')->whereNull('deleted_at'),
+        ];
 
         if ($id) {
             $parentRules[] = Rule::notIn([$id]);
@@ -41,9 +46,33 @@ class CategoryRequest extends FormRequest
             'parent_id' => $parentRules,
             'name'      => ['required', 'string', 'max:150'],
             'slug'      => ['required', 'string', 'max:170', Rule::unique('categories', 'slug')->ignore($id)],
+            'status' => ['sometimes', Rule::in(['active', 'hidden'])],
             'icon'      => ['nullable', 'string', 'max:255'],
-            'status'    => ['sometimes', Rule::in(['active', 'hidden'])],
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator): void {
+            $id = $this->route('id');
+            $parentId = $this->input('parent_id');
+
+            if (! $id || ! $parentId) {
+                return;
+            }
+
+            $descendantIds = Category::query()
+                ->withTrashed()
+                ->whereKey($parentId)
+                ->first()
+                ?->descendants()
+                ->pluck('id')
+                ->all() ?? [];
+
+            if (in_array((int) $id, $descendantIds, true)) {
+                $validator->errors()->add('parent_id', 'Danh mục không thể đặt con cháu của chính nó làm danh mục cha.');
+            }
+        });
     }
 
     public function messages(): array
@@ -54,7 +83,6 @@ class CategoryRequest extends FormRequest
             'name.required'    => 'Tên danh mục không được để trống.',
             'slug.required'    => 'Slug không được để trống.',
             'slug.unique'      => 'Slug đã tồn tại.',
-            'status.in'        => 'Trạng thái chỉ nhận active hoặc hidden.',
         ];
     }
 }

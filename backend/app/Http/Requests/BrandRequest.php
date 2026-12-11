@@ -33,6 +33,7 @@ class BrandRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:150'],
             'slug' => ['required', 'string', 'max:170', Rule::unique('brands', 'slug')->ignore($id)],
+            'status' => ['sometimes', Rule::in(['active', 'hidden'])],
             'logo' => ['nullable', 'string', 'max:255'],
         ];
     }
