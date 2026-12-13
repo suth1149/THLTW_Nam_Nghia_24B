@@ -22,6 +22,13 @@ class ProductVariant extends Model
         'image',
     ];
 
+    protected $casts = [
+        'has_eq'         => 'boolean',
+        'price'          => 'decimal:2',
+        'original_price' => 'decimal:2',
+        'stock'          => 'integer',
+    ];
+
     public function product()
     {
         return $this->belongsTo(Product::class);

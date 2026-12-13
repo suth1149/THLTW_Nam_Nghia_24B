@@ -9,10 +9,16 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Brand extends Model
 {
     use SoftDeletes;
-    protected $fillable = ['name', 'slug', 'logo'];
+
+    protected $fillable = ['name', 'slug', 'logo', 'status'];
 
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active');
     }
 }

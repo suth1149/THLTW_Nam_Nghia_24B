@@ -35,7 +35,11 @@ class ProductRequest extends FormRequest
 
         return [
             'category_id'     => [$reqRule, 'integer', 'exists:categories,id'],
-            'brand_id'        => ['nullable', 'integer', 'exists:brands,id'],
+            'brand_id'        => [
+                'nullable',
+                'integer',
+                Rule::exists('brands', 'id')->whereNull('deleted_at'),
+            ],
             'name'            => [$reqRule, 'string', 'max:255'],
             'slug'            => [
                 'required',

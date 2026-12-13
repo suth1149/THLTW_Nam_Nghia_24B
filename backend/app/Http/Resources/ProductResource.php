@@ -21,16 +21,13 @@ class ProductResource extends JsonResource
             'status'          => $this->status,
             'created_at'      => $this->created_at?->format('Y-m-d H:i:s'),
             
-            // Thông tin danh mục & thương hiệu khi được Eager Load
             'category'        => new CategoryResource($this->whenLoaded('category')),
             'brand'           => new BrandResource($this->whenLoaded('brand')),
             
-            // Bộ ảnh sản phẩm
             'images'          => $this->whenLoaded('images', function () {
-                return $this->images->pluck('image');
+                return $this->images->pluck('image_path');
             }),
 
-            // Danh sách biến thể nhạc cụ (Màu sắc, EQ, Size, Giá, Kho)
             'variants'        => $this->whenLoaded('variants', function () {
                 return $this->variants->map(function ($variant) {
                     return [

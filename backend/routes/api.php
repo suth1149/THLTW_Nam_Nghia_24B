@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 
+use App\Http\Controllers\Api\AuthController;
+
 // Public Controllers (cho khách xem)
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\BrandController;
@@ -12,11 +14,20 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 
-/*
+/*-------------------------------------------------------------------------
+|--------------------------------------------------------------------------
+| AUTH PUBLIC ROUTES (Đăng ký / Đăng nhập): /api/...
+|--------------------------------------------------------------------------
+-------------------------------------------------------------------------*/
+
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
+/*-------------------------------------------------------------------------
 |--------------------------------------------------------------------------
 | PUBLIC ROUTES (Khách xem hàng): /api/...
 |--------------------------------------------------------------------------
-*/
+-------------------------------------------------------------------------*/
 
 // Category Public
 Route::get('/categories', [CategoryController::class, 'index']);
@@ -34,13 +45,25 @@ Route::get('/products/slug/{slug}', [ProductController::class, 'showBySlug']);
 Route::get('/products/{id}', [ProductController::class, 'showById'])->whereNumber('id');
 
 
-/*
+/*-------------------------------------------------------------------------
+|--------------------------------------------------------------------------
+| PROTECTED ROUTES (Yêu cầu đăng nhập Sanctum): /api/...
+|--------------------------------------------------------------------------
+-------------------------------------------------------------------------*/
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+});
+
+/*-------------------------------------------------------------------------
 |--------------------------------------------------------------------------
 | ADMIN ROUTES (Quản trị viên CRUD, xóa mềm): /api/admin/...
 |--------------------------------------------------------------------------
-*/
-Route::prefix('admin')->group(function () {
+-------------------------------------------------------------------------*/
 
+Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,staff'])->group(function () {
+    
     // ================= CATEGORIES ADMIN =================
     Route::get('/categories/trashed', [AdminCategoryController::class, 'trashed']);
     Route::post('/categories/{id}/restore', [AdminCategoryController::class, 'restore'])->whereNumber('id');

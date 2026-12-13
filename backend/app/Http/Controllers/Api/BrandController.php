@@ -12,7 +12,9 @@ class BrandController extends Controller
     // Lấy danh sách thương hiệu
     public function index(): AnonymousResourceCollection
     {
-        $brands = Brand::orderBy('id')->paginate(12);
+        $brands = Brand::active()
+            ->orderBy('id')
+            ->paginate(12);
 
         return BrandResource::collection($brands);
     }
@@ -20,14 +22,18 @@ class BrandController extends Controller
     // Lấy chi tiết theo ID
     public function showById($id): BrandResource
     {
-        $brand = Brand::findOrFail($id);
+        $brand = Brand::active()->findOrFail($id);
+
         return new BrandResource($brand);
     }
 
     // Lấy chi tiết theo Slug
     public function showBySlug($slug): BrandResource
     {
-        $brand = Brand::where('slug', $slug)->firstOrFail();
+        $brand = Brand::active()
+            ->where('slug', $slug)
+            ->firstOrFail();
+
         return new BrandResource($brand);
     }
 }

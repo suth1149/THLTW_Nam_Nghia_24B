@@ -14,7 +14,7 @@ class CategoryController extends Controller
     {
         $categories = Category::active()
             ->whereNull('parent_id')
-            ->with(['children' => fn($q) => $q->active()])
+            ->with(['children' => fn ($q) => $q->active()])
             ->orderBy('id')
             ->paginate(12);
 
@@ -25,7 +25,7 @@ class CategoryController extends Controller
     public function showById($id): CategoryResource
     {
         $category = Category::active()
-            ->with(['children' => fn($q) => $q->active()])
+            ->with(['children' => fn ($q) => $q->active()])
             ->findOrFail($id);
 
         return new CategoryResource($category);
@@ -35,7 +35,7 @@ class CategoryController extends Controller
     public function showBySlug($slug): CategoryResource
     {
         $category = Category::active()
-            ->with(['children' => fn($q) => $q->active()])
+            ->with(['children' => fn ($q) => $q->active()])
             ->where('slug', $slug)
             ->firstOrFail();
 
