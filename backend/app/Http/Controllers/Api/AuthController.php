@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
+use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -63,6 +64,31 @@ class AuthController extends Controller
             'user'         => new UserResource($user),
             'access_token' => $token,
             'token_type'   => 'Bearer',
+        ], 200);
+    }
+    // GET /api/me
+    public function me(Request $request): UserResource
+    {
+        return new UserResource($request->user());
+    }
+    // PUT /api/me
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $user->update($request->validated());
+
+        return response()->json([
+            'message' => 'Cập nhật thông tin thành công.',
+            'user'    => new UserResource($user),
+        ]);
+    }
+    // POST /api/logout
+    public function logout(Request $request): JsonResponse
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json([
+            'message' => 'Đăng xuất thành công.',
         ], 200);
     }
 }
