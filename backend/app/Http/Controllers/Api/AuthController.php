@@ -65,20 +65,4 @@ class AuthController extends Controller
             'token_type'   => 'Bearer',
         ], 200);
     }
-
-    // GET /api/me
-    public function me(Request $request): UserResource
-    {
-        return new UserResource($request->user());
-    }
-
-    // POST /api/logout
-    public function logout(Request $request): JsonResponse
-    {
-        $request->user()->currentAccessToken()->delete();
-
-        return response()->json([
-            'message' => 'Đăng xuất thành công.',
-        ], 200);
-    }
 }
