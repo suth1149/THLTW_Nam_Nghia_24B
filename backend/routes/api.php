@@ -55,7 +55,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::put('/me', [AuthController::class, 'updateProfile']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // Đổi mật khẩu qua OTP
+    Route::post('/me/password/send-otp', [AuthController::class, 'sendPasswordOtp']);
+    Route::post('/me/password/verify-otp', [AuthController::class, 'verifyPasswordOtp']);
+
+    // Đổi email qua OTP
+    Route::post('/me/email/send-otp', [AuthController::class, 'sendEmailOtp']);
+    Route::post('/me/email/verify-otp', [AuthController::class, 'verifyEmailOtp']);
 });
+
 
 /*-------------------------------------------------------------------------
 |--------------------------------------------------------------------------
