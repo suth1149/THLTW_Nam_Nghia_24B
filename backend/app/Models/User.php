@@ -33,4 +33,8 @@ class User extends Authenticatable
             'password' => 'hashed', //Bcrypt/Argon2
         ];
     }
+    public function cart()
+    {
+        return $this->hasOne(Cart::class);
+    }
 }
