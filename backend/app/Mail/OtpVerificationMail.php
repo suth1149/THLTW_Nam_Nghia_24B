@@ -4,10 +4,7 @@ namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\HtmlString;
 
 class OtpVerificationMail extends Mailable
 {
@@ -19,18 +16,12 @@ class OtpVerificationMail extends Mailable
         public readonly int $expiresInMinutes = 5,
     ) {}
 
-    public function envelope(): Envelope
+    public function build(): static
     {
-        return new Envelope(
-            subject: "Mã OTP xác nhận {$this->purposeLabel} - Shop Nhạc Cụ",
-        );
-    }
-
-    public function content(): Content
-    {
-        return new Content(
-            html: "<p>Mã OTP để <strong>{$this->purposeLabel}</strong> của bạn là: "
-                . "<strong>{$this->otp}</strong> (hiệu lực {$this->expiresInMinutes} phút).</p>",
-        );
+        return $this->subject("Mã OTP xác nhận {$this->purposeLabel} - Shop Nhạc Cụ")
+            ->html(
+                "<p>Mã OTP để <strong>{$this->purposeLabel}</strong> của bạn là: "
+                . "<strong>{$this->otp}</strong> (hiệu lực {$this->expiresInMinutes} phút).</p>"
+            );
     }
 }
