@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\CartController;
 
 // Admin Controllers (cho Admin quản trị)
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
@@ -63,6 +64,16 @@ Route::middleware('auth:sanctum')->group(function () {
     // Đổi email qua OTP
     Route::post('/me/email/send-otp', [AuthController::class, 'sendEmailOtp']);
     Route::post('/me/email/verify-otp', [AuthController::class, 'verifyEmailOtp']);
+
+    // Giỏ hàng (cho user đã đăng nhập)
+    Route::prefix('cart')->group(function () {
+        Route::get('/', [CartController::class, 'index']);
+        Route::delete('/', [CartController::class, 'clear']);
+
+        Route::post('/items', [CartController::class, 'store']);
+        Route::patch('/items/{cartItem}', [CartController::class, 'update']);
+        Route::delete('/items/{cartItem}', [CartController::class, 'destroy']);
+    });
 });
 
 
