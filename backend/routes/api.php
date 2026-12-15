@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\CartController;
+use App\Http\Controllers\Api\OrderController;
 
 // Admin Controllers (cho Admin quản trị)
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
@@ -74,6 +75,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/items/{cartItem}', [CartController::class, 'update']);
         Route::delete('/items/{cartItem}', [CartController::class, 'destroy']);
     });
+    // order
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::post('/orders', [OrderController::class, 'store']);
+    Route::get('/orders/{order}', [OrderController::class, 'show']);
+    Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel']);
 });
 
 
