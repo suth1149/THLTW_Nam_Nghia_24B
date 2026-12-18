@@ -25,6 +25,9 @@ use App\Http\Controllers\Admin\ProductController as AdminProductController;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+Route::post('/auth/send-register-otp', [AuthController::class, 'sendRegisterOtp']);
+Route::post('/auth/verify-register-otp', [AuthController::class, 'verifyRegisterOtp']);
+
 /*-------------------------------------------------------------------------
 |--------------------------------------------------------------------------
 | PUBLIC ROUTES (Khách xem hàng): /api/...
