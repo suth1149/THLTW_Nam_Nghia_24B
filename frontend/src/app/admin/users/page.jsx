@@ -1,15 +1,16 @@
-import AdminLoginForm from '../../components/admin/AdminLoginForm';
+import { Suspense } from 'react';
+import UsersManager from '../../components/admin/UsersManager';
 
-export const metadata = {
-    title: 'user',
-};
-
-export default function AdminLoginPage() {
+export default function AdminUsersPage() {
     return (
-        <main className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-            <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                <h1 className="mb-1 text-xl font-bold text-gray-900">user</h1>
-            </div>
-        </main>
+        <Suspense
+            fallback={
+                <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 text-sm text-[#64748B]">
+                    Đang tải danh sách người dùng...
+                </div>
+            }
+        >
+            <UsersManager />
+        </Suspense>
     );
 }
