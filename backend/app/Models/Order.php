@@ -13,14 +13,23 @@ class Order extends Model
     use HasFactory, SoftDeletes;
 
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_CONFIRMED = 'confirmed';
+
     public const STATUS_SHIPPING = 'shipping';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     public const PAYMENT_COD = 'cod';
+
+    public const PAYMENT_MOMO = 'momo';
+
     public const PAYMENT_UNPAID = 'unpaid';
+
     public const PAYMENT_PAID = 'paid';
+
     public const PAYMENT_REFUNDED = 'refunded';
 
     protected $fillable = [
@@ -37,6 +46,7 @@ class Order extends Model
         'note',
         'paid_at',
         'cancelled_at',
+        'stock_reserved_until',
     ];
 
     protected function casts(): array
@@ -49,6 +59,7 @@ class Order extends Model
             'shipping_address_json' => 'array',
             'paid_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'stock_reserved_until' => 'datetime',
         ];
     }
 
@@ -60,5 +71,10 @@ class Order extends Model
     public function details(): HasMany
     {
         return $this->hasMany(OrderDetail::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 }

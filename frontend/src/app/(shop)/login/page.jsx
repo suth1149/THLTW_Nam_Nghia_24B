@@ -79,7 +79,6 @@ export default function LoginPage() {
       });
 
       router.push("/");
-      router.refresh();
     } catch (err) {
       setError(
         err.message || "Email hoặc mật khẩu không chính xác. Vui lòng thử lại."
@@ -153,7 +152,6 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Form đăng nhập 1 bước */}
         <form onSubmit={handleLoginSubmit} className="space-y-4">
           <input
             type="email"
@@ -191,11 +189,10 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={!canSubmit}
-            className={`w-full h-12 rounded-xl text-sm font-semibold text-white transition ${
-              canSubmit
-                ? "bg-neutral-900 hover:bg-neutral-800 cursor-pointer"
-                : "bg-[#888888] cursor-not-allowed"
-            }`}
+            className={`w-full h-12 rounded-xl text-sm font-semibold text-white transition ${canSubmit
+              ? "bg-neutral-900 hover:bg-neutral-800 cursor-pointer"
+              : "bg-[#888888] cursor-not-allowed"
+              }`}
           >
             {loading ? "Đang đăng nhập..." : "Đăng nhập"}
           </button>
