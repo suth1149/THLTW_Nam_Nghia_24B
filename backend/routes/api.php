@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\MomoPaymentController;
 
 // Admin Controllers (cho Admin quản trị)
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
@@ -27,6 +28,7 @@ Route::post('/login', [AuthController::class, 'login']);
 
 Route::post('/auth/send-register-otp', [AuthController::class, 'sendRegisterOtp']);
 Route::post('/auth/verify-register-otp', [AuthController::class, 'verifyRegisterOtp']);
+Route::post('/payments/momo/ipn', [MomoPaymentController::class, 'ipn']);
 
 /*-------------------------------------------------------------------------
 |--------------------------------------------------------------------------
@@ -83,6 +85,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/orders', [OrderController::class, 'store']);
     Route::get('/orders/{order}', [OrderController::class, 'show']);
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel']);
+    Route::get('/orders/{order}/payments', [MomoPaymentController::class, 'history']);
+    Route::post('/payments/momo', [MomoPaymentController::class, 'initialize']);
+    Route::get('/payments/{payment}/status', [MomoPaymentController::class, 'status']);
 });
 
 
@@ -93,12 +98,12 @@ Route::middleware('auth:sanctum')->group(function () {
 -------------------------------------------------------------------------*/
 
 Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,staff'])->group(function () {
-    
+
     // ================= CATEGORIES ADMIN =================
     Route::get('/categories/trashed', [AdminCategoryController::class, 'trashed']);
     Route::post('/categories/{id}/restore', [AdminCategoryController::class, 'restore'])->whereNumber('id');
     Route::delete('/categories/{id}/force', [AdminCategoryController::class, 'forceDestroy'])->whereNumber('id');
-    
+
     Route::get('/categories', [AdminCategoryController::class, 'index']);
     Route::get('/categories/{id}', [AdminCategoryController::class, 'showById'])->whereNumber('id');
     Route::post('/categories', [AdminCategoryController::class, 'store']);
@@ -110,7 +115,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,staff'])->group(
     Route::get('/brands/trashed', [AdminBrandController::class, 'trashed']);
     Route::post('/brands/{id}/restore', [AdminBrandController::class, 'restore'])->whereNumber('id');
     Route::delete('/brands/{id}/force', [AdminBrandController::class, 'forceDestroy'])->whereNumber('id');
-    
+
     Route::get('/brands', [AdminBrandController::class, 'index']);
     Route::get('/brands/{id}', [AdminBrandController::class, 'showById'])->whereNumber('id');
     Route::post('/brands', [AdminBrandController::class, 'store']);
@@ -122,7 +127,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,staff'])->group(
     Route::get('/products/trashed', [AdminProductController::class, 'trashed']);
     Route::post('/products/{id}/restore', [AdminProductController::class, 'restore'])->whereNumber('id');
     Route::delete('/products/{id}/force', [AdminProductController::class, 'forceDestroy'])->whereNumber('id');
-    
+
     Route::get('/products', [AdminProductController::class, 'index']);
     Route::get('/products/slug/{slug}', [AdminProductController::class, 'showBySlug']);
     Route::get('/products/{id}', [AdminProductController::class, 'showById'])->whereNumber('id');

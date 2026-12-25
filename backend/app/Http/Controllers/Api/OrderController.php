@@ -15,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
+    private const MAX_ORDER_MINOR_UNITS = 999999999999999;
+
     public function index(Request $request): JsonResponse
     {
         $orders = Order::with('details')
@@ -71,7 +73,7 @@ class OrderController extends Controller
                 ->get()
                 ->keyBy('id');
 
-            $totalAmount = 0;
+            $totalAmountMinor = 0;
             $orderDetailsData = [];
 
             foreach ($validated['items'] as $index => $item) {
@@ -93,9 +95,26 @@ class OrderController extends Controller
                     ]);
                 }
 
-                $price = (float) $variant->price;
-                $lineTotal = round($price * $quantity, 2);
-                $totalAmount += $lineTotal;
+                $priceMinor = $this->toMinorUnits((string) $variant->price);
+                if ($priceMinor < 0) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.product_variant_id" => ['Giá sản phẩm không hợp lệ.'],
+                    ]);
+                }
+
+                if ($priceMinor > intdiv(self::MAX_ORDER_MINOR_UNITS, $quantity)) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.quantity" => ['Tổng tiền đơn hàng vượt quá giới hạn hỗ trợ.'],
+                    ]);
+                }
+
+                $lineTotalMinor = $priceMinor * $quantity;
+                if ($lineTotalMinor > self::MAX_ORDER_MINOR_UNITS - $totalAmountMinor) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.quantity" => ['Tổng tiền đơn hàng vượt quá giới hạn hỗ trợ.'],
+                    ]);
+                }
+                $totalAmountMinor += $lineTotalMinor;
 
                 $variant->decrement('stock', $quantity);
 
@@ -110,28 +129,33 @@ class OrderController extends Controller
                     'product_variant_id' => $variant->id,
                     'product_name' => $variant->product->name,
                     'variant_info' => implode(' | ', $variantParts) ?: null,
-                    'price' => $price,
+                    'price' => $this->formatMinorUnits($priceMinor),
                     'quantity' => $quantity,
-                    'total_price' => $lineTotal,
+                    'total_price' => $this->formatMinorUnits($lineTotalMinor),
                 ];
             }
 
             $shippingFee = 0;
             $discountAmount = 0;
-            $finalAmount = max(0, round($totalAmount + $shippingFee - $discountAmount, 2));
+            $totalAmount = $this->formatMinorUnits($totalAmountMinor);
+            $finalAmount = $this->formatMinorUnits(max(0, $totalAmountMinor + $shippingFee - $discountAmount));
+            $paymentMethod = $validated['payment_method'] ?? Order::PAYMENT_COD;
 
             $order = Order::create([
                 'order_code' => $this->generateOrderCode(),
                 'user_id' => $user->id,
                 'total_amount' => $totalAmount,
-                'shipping_fee_total' => $shippingFee,
-                'discount_amount' => $discountAmount,
+                'shipping_fee_total' => $this->formatMinorUnits($shippingFee),
+                'discount_amount' => $this->formatMinorUnits($discountAmount),
                 'final_amount' => $finalAmount,
                 'status' => Order::STATUS_PENDING,
-                'payment_method' => Order::PAYMENT_COD,
+                'payment_method' => $paymentMethod,
                 'payment_status' => Order::PAYMENT_UNPAID,
                 'shipping_address_json' => $validated['shipping_address'],
                 'note' => $validated['note'] ?? null,
+                'stock_reserved_until' => $paymentMethod === Order::PAYMENT_MOMO
+                    ? now()->addMinutes(max(1, (int) config('services.momo.stock_hold_minutes', 30)))
+                    : null,
             ]);
 
             $order->details()->createMany($orderDetailsData);
@@ -140,7 +164,7 @@ class OrderController extends Controller
         });
 
         return response()->json([
-            'message' => 'Đặt hàng COD thành công.',
+            'message' => 'Đặt hàng thành công.',
             'data' => new OrderResource($order),
         ], 201);
     }
@@ -153,15 +177,34 @@ class OrderController extends Controller
             ], 403);
         }
 
-        if ($order->status !== Order::STATUS_PENDING) {
-            return response()->json([
-                'message' => 'Chỉ có thể hủy đơn hàng đang ở trạng thái chờ xác nhận (pending).',
-            ], 422);
-        }
-
         DB::transaction(function () use ($order) {
-            $order->load('details');
+            $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
+            if ($order->status !== Order::STATUS_PENDING) {
+                throw ValidationException::withMessages([
+                    'order' => ['Chỉ có thể hủy đơn hàng đang ở trạng thái chờ xác nhận (pending).'],
+                ]);
+            }
+
+            $hasUncertainPayment = $order->payments()
+                ->where(function ($query) {
+                    $query->whereIn('status', ['pending', 'processing'])
+                        ->orWhere(function ($query) {
+                            $query->where('status', 'failed')
+                                ->whereNotNull('gateway_request_sent_at')
+                                ->whereNull('initiation_rejected_at')
+                                ->whereNull('paid_at');
+                        });
+                })
+                ->exists();
+
+            if ($order->payment_status === Order::PAYMENT_PAID || $hasUncertainPayment) {
+                throw ValidationException::withMessages([
+                    'order' => ['Không thể hủy đơn hàng đã thanh toán hoặc đang có giao dịch thanh toán.'],
+                ]);
+            }
+
+            $order->load('details');
             foreach ($order->details as $detail) {
                 ProductVariant::where('id', $detail->product_variant_id)
                     ->increment('stock', $detail->quantity);
@@ -182,11 +225,25 @@ class OrderController extends Controller
     private function generateOrderCode(): string
     {
         do {
-            $code = 'ORD-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6));
+            $code = 'ORD-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
         } while (Order::where('order_code', $code)->exists());
 
         return $code;
     }
 
-    
+    private function toMinorUnits(string $amount): int
+    {
+        if (! preg_match('/^(-?)(\d+)(?:\.(\d{1,2}))?$/', $amount, $matches)) {
+            throw new \UnexpectedValueException('Invalid decimal amount stored for product variant.');
+        }
+
+        $minorUnits = ((int) $matches[2] * 100) + (int) str_pad($matches[3] ?? '', 2, '0');
+
+        return $matches[1] === '-' ? -$minorUnits : $minorUnits;
+    }
+
+    private function formatMinorUnits(int $amount): string
+    {
+        return intdiv($amount, 100).'.'.str_pad((string) ($amount % 100), 2, '0', STR_PAD_LEFT);
+    }
 }

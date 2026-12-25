@@ -23,9 +23,8 @@ class StoreOrderRequest extends FormRequest
             'shipping_address.province' => ['nullable', 'string', 'max:100'],
 
             'note' => ['nullable', 'string', 'max:1000'],
-            'payment_method' => ['sometimes', 'in:cod'],
-
-            'items' => ['required', 'array', 'min:1'],
+            'payment_method' => ['sometimes', 'in:cod,momo'],
+            'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.product_variant_id' => ['required', 'integer', 'distinct', 'exists:product_variants,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100'],
         ];
