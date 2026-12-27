@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import OrdersManager from '../../components/admin/OrdersManager';
+import OrdersManager from '@/components/admin/OrdersManager';
 
 export default function AdminOrdersPage() {
     return (

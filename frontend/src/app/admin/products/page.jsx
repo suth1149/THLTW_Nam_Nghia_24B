@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import ProductsManager from '../../components/admin/ProductsManager';
+import ProductsManager from '@/components/admin/ProductsManager';
 
 export default function AdminProductsPage() {
     return (
