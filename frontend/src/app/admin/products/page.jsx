@@ -1,16 +1,313 @@
-import { Suspense } from 'react';
-import ProductsManager from '../../components/admin/ProductsManager';
+'use client';
 
-export default function AdminProductsPage() {
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { DEFAULT_BRANDS, DEFAULT_CATEGORIES } from '@/app/components/admin/ProductForm';
+import TrashToggle from '@/app/components/admin/TrashToggle';
+
+const INITIAL_PRODUCTS = [
+    {
+        id: 101,
+        category_id: 1,
+        brand_id: 1,
+        name: 'Áo khoác gió tối giản',
+        slug: 'ao-khoac-gio-toi-gian',
+        description: 'Chống gió nhẹ, mặc hằng ngày hoặc đi phượt ngắn.',
+        specifications: '{"material":"Polyester 100%","fit":"Regular"}',
+        thumbnail: '',
+        warranty_months: 6,
+        is_featured: true,
+        status: 'active',
+        created_at: '2026-12-01 09:00:00',
+        updated_at: '2026-12-18 14:20:00',
+        deleted_at: null,
+    },
+    {
+        id: 102,
+        category_id: 2,
+        brand_id: 2,
+        name: 'Balo canvas chống nước',
+        slug: 'balo-canvas-chong-nuoc',
+        description: 'Ngăn laptop 15.6 inch, khóa kéo YKK.',
+        specifications: '{"capacity":"22L","waterproof":"IPX4"}',
+        thumbnail: '',
+        warranty_months: 12,
+        is_featured: false,
+        status: 'draft',
+        created_at: '2026-12-05 11:30:00',
+        updated_at: '2026-12-19 08:15:00',
+        deleted_at: null,
+    },
+    {
+        id: 103,
+        category_id: 3,
+        brand_id: 3,
+        name: 'Tai nghe chụp tai ANC',
+        slug: 'tai-nghe-chup-tai-anc',
+        description: 'Chống ồn chủ động, pin 35 giờ.',
+        specifications: '{"driver":"40mm","bluetooth":"5.3"}',
+        thumbnail: '',
+        warranty_months: 24,
+        is_featured: true,
+        status: 'inactive',
+        created_at: '2026-11-20 16:00:00',
+        updated_at: '2026-12-10 10:00:00',
+        deleted_at: '2026-12-17 12:00:00',
+    },
+];
+
+const STATUS_BADGE = {
+    active: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    draft: 'bg-amber-50 text-amber-800 border-amber-200',
+    inactive: 'bg-slate-100 text-slate-700 border-slate-200',
+};
+
+export default function ProductsPage({
+    initialProducts = INITIAL_PRODUCTS,
+    categories = DEFAULT_CATEGORIES,
+    brands = DEFAULT_BRANDS,
+    apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api',
+}) {
+    const [products, setProducts] = useState(initialProducts);
+    const [search, setSearch] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all');
+    const [showTrashed, setShowTrashed] = useState(false);
+    const [notice, setNotice] = useState('');
+
+    const categoryMap = useMemo(
+        () => Object.fromEntries(categories.map((c) => [Number(c.id), c.name])),
+        [categories]
+    );
+    const brandMap = useMemo(
+        () => Object.fromEntries(brands.map((b) => [Number(b.id), b.name])),
+        [brands]
+    );
+
+    const activeCount = useMemo(
+        () => products.filter((item) => !item.deleted_at).length,
+        [products]
+    );
+    const trashedCount = useMemo(
+        () => products.filter((item) => Boolean(item.deleted_at)).length,
+        [products]
+    );
+
+    const filtered = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        return products.filter((item) => {
+            const isTrashed = Boolean(item.deleted_at);
+            if (showTrashed !== isTrashed) return false;
+            if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+            if (!q) return true;
+            return (
+                item.name?.toLowerCase().includes(q) ||
+                item.slug?.toLowerCase().includes(q) ||
+                String(item.id).includes(q)
+            );
+        });
+    }, [products, search, statusFilter, showTrashed]);
+
+    async function handleSoftDelete(id) {
+        const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+        await fetch(`${apiBaseUrl}/admin/products/${id}`, {
+            method: 'DELETE',
+            headers: { Accept: 'application/json' },
+            credentials: 'include',
+        }).catch(() => null);
+
+        setProducts((prev) =>
+            prev.map((p) => (p.id === id ? { ...p, deleted_at: now, updated_at: now } : p))
+        );
+        setNotice(`Đã chuyển sản phẩm #${id} vào thùng rác.`);
+    }
+
+    async function handleRestore(id) {
+        const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+        await fetch(`${apiBaseUrl}/admin/products/${id}/restore`, {
+            method: 'POST',
+            headers: { Accept: 'application/json' },
+            credentials: 'include',
+        }).catch(() => null);
+
+        setProducts((prev) =>
+            prev.map((p) => (p.id === id ? { ...p, deleted_at: null, updated_at: now } : p))
+        );
+        setNotice(`Đã khôi phục sản phẩm #${id}.`);
+    }
+
     return (
-        <Suspense
-            fallback={
-                <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 text-sm text-[#64748B]">
-                    Đang tải danh sách sản phẩm...
+        <div className="space-y-5 text-[#475569]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 className="text-xl font-bold text-[#0F172A]">Quản lý sản phẩm</h1>
+                    <p className="text-sm text-[#64748B]">
+                        Danh sách, lọc trạng thái, thùng rác và điều hướng sang trang tạo/sửa riêng
+                    </p>
                 </div>
-            }
-        >
-            <ProductsManager />
-        </Suspense>
+                <Link
+                    href="/admin/products/create"
+                    className="rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1E293B]"
+                >
+                    + Thêm sản phẩm
+                </Link>
+            </div>
+
+            {notice && (
+                <div className="rounded-xl border border-[#93C5FD] bg-[#BFDBFE]/50 px-4 py-2.5 text-sm text-[#1E3A8A]">
+                    {notice}
+                </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                    <input
+                        type="text"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Tìm theo tên, slug, ID..."
+                        className="w-60 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] outline-none focus:border-[#2563EB]"
+                    />
+                    <select
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value)}
+                        className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] outline-none focus:border-[#2563EB]"
+                    >
+                        <option value="all">Mọi trạng thái</option>
+                        <option value="active">active</option>
+                        <option value="draft">draft</option>
+                        <option value="inactive">inactive</option>
+                    </select>
+                </div>
+
+                <TrashToggle
+                    showTrashed={showTrashed}
+                    onChange={setShowTrashed}
+                    activeCount={activeCount}
+                    trashedCount={trashedCount}
+                />
+            </div>
+
+            <div className="overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-white">
+                <table className="w-full text-left text-sm">
+                    <thead>
+                        <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs text-[#64748B]">
+                            <th className="px-4 py-3 font-medium">ID</th>
+                            <th className="px-4 py-3 font-medium">Sản phẩm</th>
+                            <th className="px-4 py-3 font-medium">Danh mục / Thương hiệu</th>
+                            <th className="px-4 py-3 font-medium">Bảo hành</th>
+                            <th className="px-4 py-3 font-medium">Nổi bật</th>
+                            <th className="px-4 py-3 font-medium">Trạng thái</th>
+                            <th className="px-4 py-3 font-medium">Cập nhật</th>
+                            <th className="px-4 py-3 text-right font-medium">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]">
+                        {filtered.length === 0 ? (
+                            <tr>
+                                <td colSpan={8} className="px-4 py-8 text-center text-[#64748B]">
+                                    Không có sản phẩm nào khớp bộ lọc.
+                                </td>
+                            </tr>
+                        ) : (
+                            filtered.map((item) => (
+                                <tr key={item.id} className="hover:bg-[#F8FAFC]/70">
+                                    <td className="px-4 py-3 font-mono text-xs text-[#64748B]">
+                                        #{item.id}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <div className="flex items-center gap-3">
+                                            {item.thumbnail ? (
+                                                <img
+                                                    src={item.thumbnail}
+                                                    alt={item.name}
+                                                    className="h-10 w-10 shrink-0 rounded-lg border border-[#E2E8F0] object-cover"
+                                                />
+                                            ) : (
+                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold text-[#64748B]">
+                                                    IMG
+                                                </div>
+                                            )}
+                                            <div className="min-w-0">
+                                                <p className="truncate font-semibold text-[#0F172A]">
+                                                    {item.name}
+                                                </p>
+                                                <p className="truncate text-xs text-[#64748B]">
+                                                    /{item.slug}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className="px-4 py-3 text-xs">
+                                        <p className="font-medium text-[#0F172A]">
+                                            {categoryMap[Number(item.category_id)] ??
+                                                `Cat #${item.category_id}`}
+                                        </p>
+                                        <p className="text-[#64748B]">
+                                            {brandMap[Number(item.brand_id)] ??
+                                                `Brand #${item.brand_id}`}
+                                        </p>
+                                    </td>
+                                    <td className="px-4 py-3 text-xs">
+                                        {item.warranty_months ?? 0} tháng
+                                    </td>
+                                    <td className="px-4 py-3 text-xs">
+                                        {item.is_featured ? (
+                                            <span className="rounded-full bg-[#BFDBFE] px-2 py-0.5 font-semibold text-[#1E3A8A]">
+                                                Featured
+                                            </span>
+                                        ) : (
+                                            <span className="text-[#94A3B8]">—</span>
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <span
+                                            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_BADGE[item.status] || STATUS_BADGE.draft
+                                                }`}
+                                        >
+                                            {item.status}
+                                        </span>
+                                    </td>
+                                    <td className="px-4 py-3 text-xs text-[#64748B]">
+                                        {item.deleted_at
+                                            ? `Xóa: ${item.deleted_at}`
+                                            : item.updated_at || item.created_at || '—'}
+                                    </td>
+                                    <td className="px-4 py-3 text-right text-xs">
+                                        <div className="inline-flex items-center gap-2">
+                                            {!item.deleted_at ? (
+                                                <>
+                                                    <Link
+                                                        href={`/admin/products/edit/${item.id}`}
+                                                        className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+                                                    >
+                                                        Sửa
+                                                    </Link>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSoftDelete(item.id)}
+                                                        className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-100"
+                                                    >
+                                                        Xóa
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRestore(item.id)}
+                                                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700 hover:bg-emerald-100"
+                                                >
+                                                    Khôi phục
+                                                </button>
+                                            )}
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))
+                        )}
+                    </tbody>
+                </table>
+            </div>
+        </div>
     );
 }
+
