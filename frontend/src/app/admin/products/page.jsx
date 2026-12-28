@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import TrashToggle from '@/app/components/admin/TrashToggle';
+import TrashToggle from '@/components/admin/TrashToggle';
 import { productService } from '@/services/productService';
 import { getErrorMessage } from '@/lib/axios';
 
@@ -139,8 +139,13 @@ function ProductsPageContent() {
         setErrorMsg('');
 
         try {
-            await productService.softDelete(target.id);
-            setNotice(`Đã chuyển sản phẩm #${target.id} vào thùng rác.`);
+            if (showTrashed) {
+                await productService.forceDelete(target.id);
+                setNotice(`Đã xóa vĩnh viễn sản phẩm #${target.id}.`);
+            } else {
+                await productService.softDelete(target.id);
+                setNotice(`Đã chuyển sản phẩm #${target.id} vào thùng rác.`);
+            }
             await fetchProducts();
         } catch (err) {
             setErrorMsg(getErrorMessage(err));
@@ -318,7 +323,7 @@ function ProductsPageContent() {
                                         </td>
                                         <td className="px-4 py-3 text-right text-xs">
                                             <div className="inline-flex items-center gap-2">
-                                                {!item.deleted_at ? (
+                                                {!showTrashed ? (
                                                     <>
                                                         <Link
                                                             href={`/admin/products/edit/${item.id}`}
@@ -336,14 +341,24 @@ function ProductsPageContent() {
                                                         </button>
                                                     </>
                                                 ) : (
-                                                    <button
-                                                        type="button"
-                                                        disabled={isBusy}
-                                                        onClick={() => handleRestore(item.id)}
-                                                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700 hover:bg-emerald-100 disabled:opacity-60"
-                                                    >
-                                                        {isBusy ? 'Đang khôi phục...' : 'Khôi phục'}
-                                                    </button>
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            disabled={isBusy}
+                                                            onClick={() => handleRestore(item.id)}
+                                                            className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700 hover:bg-emerald-100 disabled:opacity-60"
+                                                        >
+                                                            {isBusy ? 'Đang hoàn tác...' : 'Hoàn tác'}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={isBusy}
+                                                            onClick={() => setConfirmDeleteItem(item)}
+                                                            className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                                                        >
+                                                            {isBusy ? 'Đang xóa...' : 'Xóa'}
+                                                        </button>
+                                                    </>
                                                 )}
                                             </div>
                                         </td>
@@ -359,14 +374,14 @@ function ProductsPageContent() {
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
                     <div className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xl">
                         <h2 className="text-base font-bold text-[#0F172A]">
-                            Xác nhận chuyển vào thùng rác
+                            {showTrashed ? 'Xác nhận xóa vĩnh viễn' : 'Xác nhận chuyển vào thùng rác'}
                         </h2>
                         <p className="mt-2 text-sm text-[#475569]">
-                            Chuyển sản phẩm{' '}
+                            {showTrashed ? 'Xóa vĩnh viễn sản phẩm ' : 'Chuyển sản phẩm '}
                             <span className="font-semibold text-[#0F172A]">
                                 {confirmDeleteItem.name} (#{confirmDeleteItem.id})
                             </span>{' '}
-                            vào thùng rác?
+                            {showTrashed ? 'khỏi hệ thống? Hành động này không thể hoàn tác.' : 'vào thùng rác?'}
                         </p>
                         <div className="mt-5 flex justify-end gap-2">
                             <button

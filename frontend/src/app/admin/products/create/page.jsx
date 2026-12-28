@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import ProductForm from '@/app/components/admin/ProductForm';
+import ProductForm from '@/components/admin/ProductForm';
 import { productService } from '@/services/productService';
 
 export default function CreateProductPage() {

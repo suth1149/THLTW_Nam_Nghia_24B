@@ -26,7 +26,7 @@ export default function ProductForm({
         thumbnail: initialData?.thumbnail ?? '',
         warranty_months: initialData?.warranty_months ?? 12,
         is_featured: Boolean(initialData?.is_featured),
-        status: initialData?.status ?? 'active',
+        status: initialData?.status ?? 'draft',
     });
 
     const [fieldErrors, setFieldErrors] = useState({});
@@ -40,10 +40,9 @@ export default function ProductForm({
         setSpecError('');
         setErrorMsg('');
 
-        let parsedSpecs = null;
         if (form.specifications.trim()) {
             try {
-                parsedSpecs = JSON.parse(form.specifications);
+                JSON.parse(form.specifications);
             } catch {
                 setSpecError('specifications phải là chuỗi JSON hợp lệ (ví dụ: {"ram":"16GB"}).');
                 return;
@@ -56,7 +55,7 @@ export default function ProductForm({
             name: form.name.trim(),
             slug: form.slug.trim() || toSlug(form.name),
             description: form.description.trim(),
-            specifications: parsedSpecs,
+            specifications: form.specifications.trim() || null,
             thumbnail: form.thumbnail.trim(),
             warranty_months: Number(form.warranty_months) || 0,
             is_featured: Boolean(form.is_featured),
@@ -214,9 +213,10 @@ export default function ProductForm({
                         }
                         className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A]"
                     >
-                        <option value="active">active</option>
+                        <option value="approved">approved</option>
+                        <option value="pending">pending</option>
                         <option value="draft">draft</option>
-                        <option value="inactive">inactive</option>
+                        <option value="rejected">rejected</option>
                     </select>
                     {fieldErrors.status && (
                         <p className="mt-1 text-xs text-rose-600">{fieldErrors.status}</p>

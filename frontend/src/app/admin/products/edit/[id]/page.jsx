@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import ProductForm from '@/app/components/admin/ProductForm';
+import ProductForm from '@/components/admin/ProductForm';
 import { productService } from '@/services/productService';
 import { getErrorMessage } from '@/lib/axios';
 
