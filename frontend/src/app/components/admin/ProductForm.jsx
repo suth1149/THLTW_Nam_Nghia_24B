@@ -2,53 +2,23 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { toSlug, formatSpecs } from '@/lib/format.js';
+import { productService } from '@/services/productService';
+import { getErrorMessage, getFieldErrors } from '@/lib/axios';
 
-export const DEFAULT_CATEGORIES = [
-    { id: 1, name: 'Thời trang' },
-    { id: 2, name: 'Phụ kiện' },
-    { id: 3, name: 'Điện tử' },
-];
-
-export const DEFAULT_BRANDS = [
-    { id: 1, name: 'CloudWear' },
-    { id: 2, name: 'UrbanPack' },
-    { id: 3, name: 'SoundLab' },
-];
-
-export function toSlug(text = '') {
-    return text
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
-}
-
-export function formatSpecs(specs) {
-    if (!specs) return '{}';
-    if (typeof specs === 'string') return specs;
-    try {
-        return JSON.stringify(specs, null, 2);
-    } catch {
-        return '{}';
-    }
-}
 
 export default function ProductForm({
-    mode = 'create', // 'create' | 'edit'
+    mode = 'create',
     initialData = null,
-    categories = DEFAULT_CATEGORIES,
-    brands = DEFAULT_BRANDS,
-    apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api',
-    onSaved,
+    categories = [],
+    brands = [],
 }) {
     const router = useRouter();
     const isEdit = mode === 'edit' && initialData?.id != null;
 
     const [form, setForm] = useState({
-        category_id: initialData?.category_id ?? categories[0]?.id ?? 1,
-        brand_id: initialData?.brand_id ?? brands[0]?.id ?? 1,
+        category_id: initialData?.category_id ?? categories[0]?.id ?? '',
+        brand_id: initialData?.brand_id ?? brands[0]?.id ?? '',
         name: initialData?.name ?? '',
         slug: initialData?.slug ?? '',
         description: initialData?.description ?? '',
@@ -59,29 +29,30 @@ export default function ProductForm({
         status: initialData?.status ?? 'active',
     });
 
+    const [fieldErrors, setFieldErrors] = useState({});
     const [specError, setSpecError] = useState('');
-    const [saving, setSaving] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
+    const [saving, setSaving] = useState(false);
 
     async function handleSubmit(e) {
         e.preventDefault();
+        setFieldErrors({});
         setSpecError('');
         setErrorMsg('');
 
-        let parsedSpecs = form.specifications;
+        let parsedSpecs = null;
         if (form.specifications.trim()) {
             try {
-                JSON.parse(form.specifications);
+                parsedSpecs = JSON.parse(form.specifications);
             } catch {
                 setSpecError('specifications phải là chuỗi JSON hợp lệ (ví dụ: {"ram":"16GB"}).');
                 return;
             }
         }
 
-        const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
         const payload = {
-            category_id: Number(form.category_id) || null,
-            brand_id: Number(form.brand_id) || null,
+            category_id: form.category_id ? Number(form.category_id) : null,
+            brand_id: form.brand_id ? Number(form.brand_id) : null,
             name: form.name.trim(),
             slug: form.slug.trim() || toSlug(form.name),
             description: form.description.trim(),
@@ -94,53 +65,22 @@ export default function ProductForm({
 
         setSaving(true);
         try {
-            const endpoint = isEdit
-                ? `${apiBaseUrl}/admin/products/${initialData.id}`
-                : `${apiBaseUrl}/admin/products`;
-
-            const res = await fetch(endpoint, {
-                method: isEdit ? 'PUT' : 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                },
-                credentials: 'include',
-                body: JSON.stringify(payload),
-            }).catch(() => null);
-
-            let savedRecord;
-            if (res?.ok) {
-                const json = await res.json().catch(() => null);
-                savedRecord = json?.data ?? {
-                    ...initialData,
-                    ...payload,
-                    id: initialData?.id ?? Date.now(),
-                    updated_at: now,
-                };
+            if (isEdit) {
+                await productService.update(initialData.id, payload);
+                router.push('/admin/products?notice=updated');
             } else {
-                savedRecord = {
-                    ...initialData,
-                    ...payload,
-                    id: initialData?.id ?? Date.now(),
-                    created_at: initialData?.created_at ?? now,
-                    updated_at: now,
-                    deleted_at: null,
-                };
+                await productService.create(payload);
+                router.push('/admin/products?notice=created');
             }
-
-            if (onSaved) {
-                onSaved(savedRecord, Boolean(res?.ok));
-            }
-
-            const notice = res?.ok
-                ? isEdit
-                    ? 'updated'
-                    : 'created'
-                : 'local';
-            router.push(`/admin/products?notice=${notice}`);
             router.refresh();
-        } catch {
-            setErrorMsg('Không thể lưu sản phẩm. Vui lòng thử lại.');
+        } catch (err) {
+            const status = err?.response?.status;
+            if (status === 422) {
+                setFieldErrors(getFieldErrors(err));
+                setErrorMsg(getErrorMessage(err));
+            } else {
+                setErrorMsg(getErrorMessage(err));
+            }
         } finally {
             setSaving(false);
         }
@@ -176,6 +116,9 @@ export default function ProductForm({
                         }}
                         className="w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A]"
                     />
+                    {fieldErrors.name && (
+                        <p className="mt-1 text-xs text-rose-600">{fieldErrors.name}</p>
+                    )}
                 </div>
 
                 <div>
@@ -190,6 +133,9 @@ export default function ProductForm({
                         }
                         className="w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A]"
                     />
+                    {fieldErrors.slug && (
+                        <p className="mt-1 text-xs text-rose-600">{fieldErrors.slug}</p>
+                    )}
                 </div>
 
                 <div>
@@ -209,6 +155,9 @@ export default function ProductForm({
                             </option>
                         ))}
                     </select>
+                    {fieldErrors.category_id && (
+                        <p className="mt-1 text-xs text-rose-600">{fieldErrors.category_id}</p>
+                    )}
                 </div>
 
                 <div>
@@ -228,6 +177,9 @@ export default function ProductForm({
                             </option>
                         ))}
                     </select>
+                    {fieldErrors.brand_id && (
+                        <p className="mt-1 text-xs text-rose-600">{fieldErrors.brand_id}</p>
+                    )}
                 </div>
 
                 <div>
@@ -246,6 +198,9 @@ export default function ProductForm({
                         }
                         className="w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A]"
                     />
+                    {fieldErrors.warranty_months && (
+                        <p className="mt-1 text-xs text-rose-600">{fieldErrors.warranty_months}</p>
+                    )}
                 </div>
 
                 <div>
@@ -263,6 +218,9 @@ export default function ProductForm({
                         <option value="draft">draft</option>
                         <option value="inactive">inactive</option>
                     </select>
+                    {fieldErrors.status && (
+                        <p className="mt-1 text-xs text-rose-600">{fieldErrors.status}</p>
+                    )}
                 </div>
             </div>
 
@@ -279,6 +237,9 @@ export default function ProductForm({
                     placeholder="https://..."
                     className="w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A]"
                 />
+                {fieldErrors.thumbnail && (
+                    <p className="mt-1 text-xs text-rose-600">{fieldErrors.thumbnail}</p>
+                )}
             </div>
 
             <div>
@@ -293,6 +254,9 @@ export default function ProductForm({
                     }
                     className="w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A]"
                 />
+                {fieldErrors.description && (
+                    <p className="mt-1 text-xs text-rose-600">{fieldErrors.description}</p>
+                )}
             </div>
 
             <div>
@@ -307,8 +271,10 @@ export default function ProductForm({
                     }
                     className="w-full rounded-xl border border-[#E2E8F0] p-3 font-mono text-xs text-[#0F172A]"
                 />
-                {specError && (
-                    <p className="mt-1 text-xs text-rose-600">{specError}</p>
+                {(specError || fieldErrors.specifications) && (
+                    <p className="mt-1 text-xs text-rose-600">
+                        {specError || fieldErrors.specifications}
+                    </p>
                 )}
             </div>
 
@@ -317,7 +283,10 @@ export default function ProductForm({
                     type="checkbox"
                     checked={form.is_featured}
                     onChange={(e) =>
-                        setForm((prev) => ({ ...prev, is_featured: e.target.checked }))
+                        setForm((prev) => ({
+                            ...prev,
+                            is_featured: e.target.checked,
+                        }))
                     }
                     className="h-4 w-4 rounded border-[#CBD5E1]"
                 />

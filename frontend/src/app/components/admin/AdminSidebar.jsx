@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { clearAdminClientTokens } from '@/lib/axios';
 
 const NAV_ITEMS = [
     {
@@ -188,6 +189,7 @@ export default function AdminSidebar({
                     <form action={onLogout}>
                         <button
                             type="submit"
+                            onClick={() => clearAdminClientTokens()}
                             title={!isOpen ? 'Đăng xuất' : undefined}
                             className={`flex w-full items-center rounded-xl border border-[#CBD5E1] bg-white py-2 text-sm font-medium text-[#475569] transition hover:bg-[#E2E8F0] ${isOpen ? 'justify-center gap-2 px-3' : 'justify-center px-0'
                                 }`}

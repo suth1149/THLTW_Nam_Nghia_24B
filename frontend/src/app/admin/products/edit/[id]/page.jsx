@@ -4,41 +4,59 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import ProductForm from '@/app/components/admin/ProductForm';
-
-const API_BASE_URL =
-    process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api';
+import { productService } from '@/services/productService';
+import { getErrorMessage } from '@/lib/axios';
 
 export default function EditProductPage() {
     const params = useParams();
     const id = params?.id;
 
     const [product, setProduct] = useState(null);
+    const [catalog, setCatalog] = useState({ categories: [], brands: [] });
     const [loading, setLoading] = useState(true);
-    const [notFound, setNotFound] = useState(false);
+    const [errorState, setErrorState] = useState(null); // { status, message }
 
     useEffect(() => {
         if (!id) return;
         let active = true;
 
-        async function loadProduct() {
+        async function loadData() {
             setLoading(true);
+            setErrorState(null);
             try {
-                const res = await fetch(`${API_BASE_URL}/admin/products/${id}`, {
-                    headers: { Accept: 'application/json' },
-                    credentials: 'include',
-                    cache: 'no-store',
+                const [item, options] = await Promise.all([
+                    productService.getById(id),
+                    productService.getCatalogOptions().catch(() => ({
+                        categories: [],
+                        brands: [],
+                    })),
+                ]);
+                if (!active) return;
+                if (!item) {
+                    setErrorState({
+                        status: 404,
+                        message: `Không tìm thấy sản phẩm #${id}.`,
+                    });
+                    return;
+                }
+                setProduct(item);
+                setCatalog({
+                    categories: options.categories ?? [],
+                    brands: options.brands ?? [],
                 });
-                if (!res.ok) throw new Error('Not found');
-                const json = await res.json();
-                if (active) setProduct(json?.data ?? json);
-            } catch {
-                if (active) setNotFound(true);
+            } catch (err) {
+                if (!active) return;
+                const status = err?.response?.status ?? null;
+                setErrorState({
+                    status,
+                    message: getErrorMessage(err),
+                });
             } finally {
                 if (active) setLoading(false);
             }
         }
 
-        loadProduct();
+        loadData();
         return () => {
             active = false;
         };
@@ -52,7 +70,7 @@ export default function EditProductPage() {
                         Chỉnh sửa sản phẩm #{id}
                     </h1>
                     <p className="text-sm text-[#64748B]">
-                        Cập nhật thông tin, bảo hành và `specifications`
+                        Cập nhật thông tin, bảo hành và specifications
                     </p>
                 </div>
                 <Link
@@ -69,15 +87,40 @@ export default function EditProductPage() {
                 </div>
             )}
 
-            {!loading && notFound && (
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
-                    Không lấy được dữ liệu từ API cho sản phẩm #{id}. Kiểm tra endpoint{' '}
-                    <code className="font-mono">/admin/products/{id}</code> hoặc kết nối backend.
+            {!loading && errorState && (
+                <div
+                    className={`rounded-2xl border p-6 text-sm ${errorState.status === 401
+                            ? 'border-rose-200 bg-rose-50 text-rose-800'
+                            : 'border-amber-200 bg-amber-50 text-amber-800'
+                        }`}
+                >
+                    {errorState.status === 401 ? (
+                        <div className="space-y-2">
+                            <p>{errorState.message}</p>
+                            <Link
+                                href="/admin/login"
+                                className="inline-block font-semibold underline"
+                            >
+                                Đăng nhập lại trang quản trị
+                            </Link>
+                        </div>
+                    ) : errorState.status === 404 ? (
+                        <p>{errorState.message}</p>
+                    ) : (
+                        <p>
+                            Không lấy được dữ liệu sản phẩm #{id}: {errorState.message}
+                        </p>
+                    )}
                 </div>
             )}
 
-            {!loading && product && (
-                <ProductForm mode="edit" initialData={product} />
+            {!loading && !errorState && product && (
+                <ProductForm
+                    mode="edit"
+                    initialData={product}
+                    categories={catalog.categories}
+                    brands={catalog.brands}
+                />
             )}
         </div>
     );
