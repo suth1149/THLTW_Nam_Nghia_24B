@@ -16,6 +16,8 @@ use App\Http\Controllers\Api\MomoPaymentController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 
 /*-------------------------------------------------------------------------
 |--------------------------------------------------------------------------
@@ -134,4 +136,16 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,staff'])->group(
     Route::post('/products', [AdminProductController::class, 'store']);
     Route::put('/products/{id}', [AdminProductController::class, 'update'])->whereNumber('id');
     Route::delete('/products/{id}', [AdminProductController::class, 'destroy'])->whereNumber('id');
+
+    // ================= ORDERS ADMIN =================
+    Route::get('/orders', [AdminOrderController::class, 'index']);
+    Route::get('/orders/{id}', [AdminOrderController::class, 'show'])->whereNumber('id');
+    Route::put('/orders/{id}/status', [AdminOrderController::class, 'updateStatus'])->whereNumber('id');
+
+    // ================= USERS ADMIN (chỉ admin) =================
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/users', [AdminUserController::class, 'index']);
+        Route::get('/users/{id}', [AdminUserController::class, 'show'])->whereNumber('id');
+        Route::put('/users/{id}', [AdminUserController::class, 'update'])->whereNumber('id');
+    });
 });

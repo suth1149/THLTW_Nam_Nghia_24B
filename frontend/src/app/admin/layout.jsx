@@ -1,19 +1,18 @@
 import { Suspense } from 'react';
-import AdminAuthShell from '../components/admin/AdminAuthShell';
+import { redirect } from 'next/navigation';
+import { adminLogoutAction } from '@/actions/adminAuth';
+import AdminShell from '@/components/admin/AdminShell';
 
 export default function AdminLayout({ children }) {
+    async function handleLogout() {
+        'use server';
+        await adminLogoutAction();
+        redirect('/admin/login');
+    }
+
     return (
-        <div className="flex min-h-screen bg-white">
-            <Suspense
-                fallback={
-                    <aside className="w-64 shrink-0 border-r border-[#E2E8F0] bg-[#F8FAFC] p-4 text-sm text-[#64748B]">
-                        Đang tải menu...
-                    </aside>
-                }
-            >
-                <AdminAuthShell />
-            </Suspense>
-            <main className="flex-1 p-6">{children}</main>
-        </div>
+        <Suspense fallback={<div className="min-h-screen bg-white p-6 text-sm text-[#64748B]">Đang tải...</div>}>
+            <AdminShell onLogout={handleLogout}>{children}</AdminShell>
+        </Suspense>
     );
 }

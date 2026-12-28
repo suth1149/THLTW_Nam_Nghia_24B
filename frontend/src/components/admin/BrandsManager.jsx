@@ -1,49 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-
-const INITIAL_BRANDS = [
-    {
-        id: 1,
-        name: 'CloudWear',
-        slug: 'cloudwear',
-        logo: '',
-        status: 'active',
-        created_at: '2026-12-01 08:30:00',
-        updated_at: '2026-12-15 10:00:00',
-        deleted_at: null,
-    },
-    {
-        id: 2,
-        name: 'UrbanPack',
-        slug: 'urbanpack',
-        logo: '',
-        status: 'active',
-        created_at: '2026-12-03 09:15:00',
-        updated_at: '2026-12-17 14:20:00',
-        deleted_at: null,
-    },
-    {
-        id: 3,
-        name: 'SoundLab',
-        slug: 'soundlab',
-        logo: '',
-        status: 'draft',
-        created_at: '2026-12-08 11:00:00',
-        updated_at: '2026-12-19 16:45:00',
-        deleted_at: null,
-    },
-    {
-        id: 4,
-        name: 'LegacyGear',
-        slug: 'legacygear',
-        logo: '',
-        status: 'inactive',
-        created_at: '2026-11-10 07:00:00',
-        updated_at: '2026-12-01 09:00:00',
-        deleted_at: '2026-12-12 08:00:00',
-    },
-];
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { adminFetch } from '@/lib/adminApi';
 
 const EMPTY_FORM = {
     id: null,
@@ -55,8 +14,7 @@ const EMPTY_FORM = {
 
 const STATUS_BADGE = {
     active: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    draft: 'bg-amber-50 text-amber-800 border-amber-200',
-    inactive: 'bg-slate-100 text-slate-700 border-slate-200',
+    hidden: 'bg-slate-100 text-slate-700 border-slate-200',
 };
 
 function toSlug(text = '') {
@@ -69,29 +27,73 @@ function toSlug(text = '') {
         .replace(/(^-|-$)/g, '');
 }
 
-function nowSql() {
-    return new Date().toISOString().replace('T', ' ').slice(0, 19);
-}
-
-export default function BrandsManager({
-    initialBrands = INITIAL_BRANDS,
-    apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api',
-}) {
-    const [brands, setBrands] = useState(initialBrands);
+export default function BrandsManager() {
+    const router = useRouter();
+    const [brands, setBrands] = useState([]);
+    const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
+    const [page, setPage] = useState(1);
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [showTrashed, setShowTrashed] = useState(false);
 
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
     const [modalOpen, setModalOpen] = useState(false);
     const [form, setForm] = useState(EMPTY_FORM);
+    const [formErrors, setFormErrors] = useState({});
+    const [formErrorMessage, setFormErrorMessage] = useState('');
     const [saving, setSaving] = useState(false);
+    const [busyId, setBusyId] = useState(null);
     const [notice, setNotice] = useState('');
+
+    const handleApiError = useCallback(
+        (err) => {
+            if (err?.status === 401) {
+                router.push('/admin/login');
+                return true;
+            }
+            return false;
+        },
+        [router]
+    );
+
+    const loadBrands = useCallback(async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const params = new URLSearchParams();
+            params.set('page', String(page));
+            if (!showTrashed && search.trim()) {
+                params.set('search', search.trim());
+            }
+
+            const endpoint = showTrashed
+                ? `/brands/trashed?${params.toString()}`
+                : `/brands?${params.toString()}`;
+
+            const res = await adminFetch(endpoint, { method: 'GET' });
+            setBrands(Array.isArray(res?.data) ? res.data : []);
+            setMeta({
+                current_page: Number(res?.meta?.current_page || 1),
+                last_page: Number(res?.meta?.last_page || 1),
+                total: Number(res?.meta?.total || 0),
+            });
+        } catch (err) {
+            if (handleApiError(err)) return;
+            setError(err?.message || 'Không thể tải danh sách thương hiệu.');
+            setBrands([]);
+        } finally {
+            setLoading(false);
+        }
+    }, [page, search, showTrashed, handleApiError]);
+
+    useEffect(() => {
+        loadBrands();
+    }, [loadBrands]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
         return brands.filter((item) => {
-            const isTrashed = Boolean(item.deleted_at);
-            if (showTrashed !== isTrashed) return false;
             if (statusFilter !== 'all' && item.status !== statusFilter) return false;
             if (!q) return true;
             return (
@@ -100,10 +102,12 @@ export default function BrandsManager({
                 String(item.id).includes(q)
             );
         });
-    }, [brands, search, statusFilter, showTrashed]);
+    }, [brands, search, statusFilter]);
 
     function openCreate() {
         setForm(EMPTY_FORM);
+        setFormErrors({});
+        setFormErrorMessage('');
         setModalOpen(true);
     }
 
@@ -113,115 +117,97 @@ export default function BrandsManager({
             name: brand.name ?? '',
             slug: brand.slug ?? '',
             logo: brand.logo ?? '',
-            status: brand.status ?? 'draft',
+            status: brand.status ?? 'active',
         });
+        setFormErrors({});
+        setFormErrorMessage('');
         setModalOpen(true);
     }
 
     async function handleSubmit(e) {
         e.preventDefault();
         setNotice('');
+        setFormErrors({});
+        setFormErrorMessage('');
 
-        const timestamp = nowSql();
+        const isEdit = Boolean(form.id);
         const payload = {
             name: form.name.trim(),
-            slug: form.slug.trim() || toSlug(form.name),
-            logo: form.logo.trim(),
+            slug: form.slug.trim() || (isEdit ? '' : toSlug(form.name)),
+            logo: form.logo.trim() || null,
             status: form.status,
         };
 
         setSaving(true);
         try {
-            const isEdit = Boolean(form.id);
-            const url = isEdit
-                ? `${apiBaseUrl}/admin/brands/${form.id}`
-                : `${apiBaseUrl}/admin/brands`;
-
-            const res = await fetch(url, {
+            const url = isEdit ? `/brands/${form.id}` : '/brands';
+            await adminFetch(url, {
                 method: isEdit ? 'PUT' : 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                },
-                credentials: 'include',
                 body: JSON.stringify(payload),
-            }).catch(() => null);
+            });
 
-            if (res?.ok) {
-                const json = await res.json().catch(() => null);
-                const saved = json?.data ?? { ...payload, id: form.id, updated_at: timestamp };
-                setBrands((prev) =>
-                    isEdit
-                        ? prev.map((b) => (b.id === form.id ? { ...b, ...saved } : b))
-                        : [
-                            {
-                                ...saved,
-                                id: saved.id ?? Date.now(),
-                                created_at: saved.created_at ?? timestamp,
-                                updated_at: saved.updated_at ?? timestamp,
-                                deleted_at: null,
-                            },
-                            ...prev,
-                        ]
-                );
-                setNotice(isEdit ? 'Đã cập nhật thương hiệu.' : 'Đã thêm thương hiệu mới.');
-            } else {
-                setBrands((prev) => {
-                    if (isEdit) {
-                        return prev.map((b) =>
-                            b.id === form.id ? { ...b, ...payload, updated_at: timestamp } : b
-                        );
-                    }
-                    const nextId = Math.max(0, ...prev.map((b) => Number(b.id) || 0)) + 1;
-                    return [
-                        {
-                            ...payload,
-                            id: nextId,
-                            created_at: timestamp,
-                            updated_at: timestamp,
-                            deleted_at: null,
-                        },
-                        ...prev,
-                    ];
-                });
-                setNotice('Đã lưu cục bộ (chưa kết nối hoặc API chưa phản hồi).');
-            }
+            setNotice(isEdit ? 'Đã cập nhật thương hiệu.' : 'Đã thêm thương hiệu mới.');
             setModalOpen(false);
+            await loadBrands();
+        } catch (err) {
+            if (handleApiError(err)) return;
+            if (err?.status === 422) {
+                setFormErrors(err.errors || {});
+                setFormErrorMessage(err.message || 'Dữ liệu chưa hợp lệ.');
+            } else {
+                setFormErrorMessage(err?.message || 'Không thể lưu thương hiệu.');
+            }
         } finally {
             setSaving(false);
         }
     }
 
     async function handleSoftDelete(id) {
-        const timestamp = nowSql();
-        await fetch(`${apiBaseUrl}/admin/brands/${id}`, {
-            method: 'DELETE',
-            headers: { Accept: 'application/json' },
-            credentials: 'include',
-        }).catch(() => null);
-
-        setBrands((prev) =>
-            prev.map((b) =>
-                b.id === id ? { ...b, deleted_at: timestamp, updated_at: timestamp } : b
-            )
-        );
-        setNotice(`Đã chuyển thương hiệu #${id} vào thùng rác.`);
+        setNotice('');
+        setBusyId(id);
+        try {
+            const res = await adminFetch(`/brands/${id}`, { method: 'DELETE' });
+            setNotice(res?.message || `Đã chuyển thương hiệu #${id} vào thùng rác.`);
+            await loadBrands();
+        } catch (err) {
+            if (handleApiError(err)) return;
+            setNotice(err?.message || 'Không thể xóa thương hiệu.');
+        } finally {
+            setBusyId(null);
+        }
     }
 
     async function handleRestore(id) {
-        const timestamp = nowSql();
-        await fetch(`${apiBaseUrl}/admin/brands/${id}/restore`, {
-            method: 'POST',
-            headers: { Accept: 'application/json' },
-            credentials: 'include',
-        }).catch(() => null);
+        setNotice('');
+        setBusyId(id);
+        try {
+            await adminFetch(`/brands/${id}/restore`, { method: 'POST' });
+            setNotice(`Đã khôi phục thương hiệu #${id}.`);
+            await loadBrands();
+        } catch (err) {
+            if (handleApiError(err)) return;
+            setNotice(err?.message || 'Không thể khôi phục thương hiệu.');
+        } finally {
+            setBusyId(null);
+        }
+    }
 
-        setBrands((prev) =>
-            prev.map((b) =>
-                b.id === id ? { ...b, deleted_at: null, updated_at: timestamp } : b
-            )
-        );
-        setNotice(`Đã khôi phục thương hiệu #${id}.`);
+    async function handleForceDelete(id) {
+        if (!window.confirm(`Xóa vĩnh viễn thương hiệu #${id}? Hành động này không thể hoàn tác.`)) {
+            return;
+        }
+        setNotice('');
+        setBusyId(id);
+        try {
+            const res = await adminFetch(`/brands/${id}/force`, { method: 'DELETE' });
+            setNotice(res?.message || `Đã xóa vĩnh viễn thương hiệu #${id}.`);
+            await loadBrands();
+        } catch (err) {
+            if (handleApiError(err)) return;
+            setNotice(err?.message || 'Không thể xóa vĩnh viễn thương hiệu.');
+        } finally {
+            setBusyId(null);
+        }
     }
 
     return (
@@ -254,7 +240,10 @@ export default function BrandsManager({
                     <input
                         type="text"
                         value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+                        onChange={(e) => {
+                            setSearch(e.target.value);
+                            setPage(1);
+                        }}
                         placeholder="Tìm tên, slug, ID..."
                         className="w-56 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] outline-none focus:border-[#2563EB]"
                     />
@@ -265,30 +254,50 @@ export default function BrandsManager({
                     >
                         <option value="all">Mọi trạng thái</option>
                         <option value="active">active</option>
-                        <option value="draft">draft</option>
-                        <option value="inactive">inactive</option>
+                        <option value="hidden">hidden</option>
                     </select>
                 </div>
 
                 <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-white p-1 text-xs font-semibold">
                     <button
                         type="button"
-                        onClick={() => setShowTrashed(false)}
-                        className={`rounded-lg px-3 py-1.5 ${!showTrashed ? 'bg-[#BFDBFE] text-[#1E3A8A]' : 'text-[#475569]'
-                            }`}
+                        onClick={() => {
+                            setShowTrashed(false);
+                            setPage(1);
+                        }}
+                        className={`rounded-lg px-3 py-1.5 ${
+                            !showTrashed ? 'bg-[#BFDBFE] text-[#1E3A8A]' : 'text-[#475569]'
+                        }`}
                     >
                         Đang hoạt động
                     </button>
                     <button
                         type="button"
-                        onClick={() => setShowTrashed(true)}
-                        className={`rounded-lg px-3 py-1.5 ${showTrashed ? 'bg-[#BFDBFE] text-[#1E3A8A]' : 'text-[#475569]'
-                            }`}
+                        onClick={() => {
+                            setShowTrashed(true);
+                            setPage(1);
+                        }}
+                        className={`rounded-lg px-3 py-1.5 ${
+                            showTrashed ? 'bg-[#BFDBFE] text-[#1E3A8A]' : 'text-[#475569]'
+                        }`}
                     >
                         Thùng rác
                     </button>
                 </div>
             </div>
+
+            {error && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                    <span>{error}</span>
+                    <button
+                        type="button"
+                        onClick={loadBrands}
+                        className="rounded-lg border border-rose-300 bg-white px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                    >
+                        Thử lại
+                    </button>
+                </div>
+            )}
 
             {/* Bảng */}
             <div className="overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-white">
@@ -299,14 +308,19 @@ export default function BrandsManager({
                             <th className="px-4 py-3 font-medium">Logo</th>
                             <th className="px-4 py-3 font-medium">Tên / Slug</th>
                             <th className="px-4 py-3 font-medium">Trạng thái</th>
-                            <th className="px-4 py-3 font-medium">Thời gian</th>
                             <th className="px-4 py-3 text-right font-medium">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E2E8F0]">
-                        {filtered.length === 0 ? (
+                        {loading ? (
                             <tr>
-                                <td colSpan={6} className="px-4 py-8 text-center text-[#64748B]">
+                                <td colSpan={5} className="px-4 py-8 text-center text-[#64748B]">
+                                    Đang tải...
+                                </td>
+                            </tr>
+                        ) : filtered.length === 0 ? (
+                            <tr>
+                                <td colSpan={5} className="px-4 py-8 text-center text-[#64748B]">
                                     Không có thương hiệu nào phù hợp.
                                 </td>
                             </tr>
@@ -335,50 +349,54 @@ export default function BrandsManager({
                                     </td>
                                     <td className="px-4 py-3">
                                         <span
-                                            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_BADGE[brand.status] || STATUS_BADGE.draft
-                                                }`}
+                                            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                                                STATUS_BADGE[brand.status] || STATUS_BADGE.hidden
+                                            }`}
                                         >
                                             {brand.status}
                                         </span>
                                     </td>
-                                    <td className="px-4 py-3 text-xs text-[#64748B]">
-                                        {brand.deleted_at ? (
-                                            <span className="text-rose-700">Xóa: {brand.deleted_at}</span>
-                                        ) : (
-                                            <>
-                                                <p>Sửa: {brand.updated_at || '—'}</p>
-                                                <p>Tạo: {brand.created_at || '—'}</p>
-                                            </>
-                                        )}
-                                    </td>
                                     <td className="px-4 py-3 text-right text-xs">
                                         <div className="inline-flex items-center gap-2">
-                                            {!brand.deleted_at ? (
+                                            {!showTrashed ? (
                                                 <>
                                                     <button
                                                         type="button"
+                                                        disabled={busyId === brand.id}
                                                         onClick={() => openEdit(brand)}
-                                                        className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 font-medium text-[#0F172A] hover:bg-[#F8FAFC]"
+                                                        className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 font-medium text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-50"
                                                     >
                                                         <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
                                                         <span>Sửa</span>
                                                     </button>
                                                     <button
                                                         type="button"
+                                                        disabled={busyId === brand.id}
                                                         onClick={() => handleSoftDelete(brand.id)}
-                                                        className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-100"
+                                                        className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
                                                     >
                                                         Xóa
                                                     </button>
                                                 </>
                                             ) : (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleRestore(brand.id)}
-                                                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700 hover:bg-emerald-100"
-                                                >
-                                                    Khôi phục
-                                                </button>
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        disabled={busyId === brand.id}
+                                                        onClick={() => handleRestore(brand.id)}
+                                                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                                                    >
+                                                        Khôi phục
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={busyId === brand.id}
+                                                        onClick={() => handleForceDelete(brand.id)}
+                                                        className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                                                    >
+                                                        Xóa vĩnh viễn
+                                                    </button>
+                                                </>
                                             )}
                                         </div>
                                     </td>
@@ -387,6 +405,31 @@ export default function BrandsManager({
                         )}
                     </tbody>
                 </table>
+            </div>
+
+            {/* Phân trang */}
+            <div className="flex items-center justify-between text-xs text-[#64748B]">
+                <span>
+                    Trang {meta.current_page} / {meta.last_page} (Tổng: {meta.total})
+                </span>
+                <div className="inline-flex gap-2">
+                    <button
+                        type="button"
+                        disabled={loading || meta.current_page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 font-medium text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-50"
+                    >
+                        Trước
+                    </button>
+                    <button
+                        type="button"
+                        disabled={loading || meta.current_page >= meta.last_page}
+                        onClick={() => setPage((p) => Math.min(meta.last_page, p + 1))}
+                        className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 font-medium text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-50"
+                    >
+                        Sau
+                    </button>
+                </div>
             </div>
 
             {/* Modal Thêm / Sửa */}
@@ -405,6 +448,12 @@ export default function BrandsManager({
                                 Đóng
                             </button>
                         </div>
+
+                        {formErrorMessage && (
+                            <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                                {formErrorMessage}
+                            </div>
+                        )}
 
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div>
@@ -425,6 +474,9 @@ export default function BrandsManager({
                                     }}
                                     className="w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A]"
                                 />
+                                {formErrors.name?.[0] && (
+                                    <p className="mt-1 text-xs text-rose-600">{formErrors.name[0]}</p>
+                                )}
                             </div>
 
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -440,6 +492,9 @@ export default function BrandsManager({
                                         }
                                         className="w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A]"
                                     />
+                                    {formErrors.slug?.[0] && (
+                                        <p className="mt-1 text-xs text-rose-600">{formErrors.slug[0]}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -454,9 +509,11 @@ export default function BrandsManager({
                                         className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A]"
                                     >
                                         <option value="active">active</option>
-                                        <option value="draft">draft</option>
-                                        <option value="inactive">inactive</option>
+                                        <option value="hidden">hidden</option>
                                     </select>
+                                    {formErrors.status?.[0] && (
+                                        <p className="mt-1 text-xs text-rose-600">{formErrors.status[0]}</p>
+                                    )}
                                 </div>
                             </div>
 
@@ -473,13 +530,17 @@ export default function BrandsManager({
                                     placeholder="https://..."
                                     className="w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A]"
                                 />
+                                {formErrors.logo?.[0] && (
+                                    <p className="mt-1 text-xs text-rose-600">{formErrors.logo[0]}</p>
+                                )}
                             </div>
 
                             <div className="flex justify-end gap-2 pt-2">
                                 <button
                                     type="button"
+                                    disabled={saving}
                                     onClick={() => setModalOpen(false)}
-                                    className="rounded-xl border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569]"
+                                    className="rounded-xl border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569] disabled:opacity-50"
                                 >
                                     Hủy
                                 </button>
