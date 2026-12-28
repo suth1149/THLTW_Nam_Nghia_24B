@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import AdminLoginForm from '../../components/admin/AdminLoginForm';
+import AdminLoginForm from '@/components/admin/AdminLoginForm';
 
 export const metadata = {
     title: 'Đăng nhập Admin',

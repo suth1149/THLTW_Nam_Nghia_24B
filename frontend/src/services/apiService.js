@@ -15,7 +15,7 @@ function createService(url) {
         remove: (id) => api.delete(`${url}/${id}`),
         // ----- Thùng rác -----
         getTrashed: (params) => api.get(`${url}/trashed`, { params }),
-        restore: (id) => api.patch(`${url}/${id}/restore`),
+        restore: (id) => api.post(`${url}/${id}/restore`),
         forceDelete: (id) => api.delete(`${url}/${id}/force`),
     };
 }
