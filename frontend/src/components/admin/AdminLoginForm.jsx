@@ -3,11 +3,13 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminLoginAction } from '@/actions/adminAuth';
+import { setAdminClientToken } from '@/lib/axios';
 
-export default function AdminLoginForm() {
+export default function AdminLoginForm({ redirectTo = '/admin' }) {
     const router = useRouter();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [fieldErrors, setFieldErrors] = useState({});
     const [loading, setLoading] = useState(false);
@@ -29,7 +31,16 @@ export default function AdminLoginForm() {
                 return;
             }
 
-            router.push('/admin');
+            if (result.token) {
+                setAdminClientToken(result.token);
+            }
+
+            const target =
+                typeof redirectTo === 'string' && redirectTo.startsWith('/admin')
+                    ? redirectTo
+                    : '/admin';
+
+            router.push(target);
             router.refresh();
         } catch {
             setError('Đã xảy ra lỗi không mong muốn. Vui lòng thử lại.');
@@ -68,15 +79,24 @@ export default function AdminLoginForm() {
                 <label htmlFor="password" className="mb-1 block text-sm font-medium text-gray-700">
                     Mật khẩu
                 </label>
-                <input
-                    id="password"
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Nhập mật khẩu"
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-black"
-                />
+                <div className="relative">
+                    <input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Nhập mật khẩu"
+                        className="w-full rounded-lg border border-gray-300 py-2 pr-16 pl-3 text-sm outline-none focus:border-black"
+                    />
+                    <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute inset-y-0 right-2 flex items-center px-2 text-xs font-medium text-gray-600 hover:text-black"
+                    >
+                        {showPassword ? 'Ẩn' : 'Hiện'}
+                    </button>
+                </div>
                 {fieldErrors.password && (
                     <p className="mt-1 text-xs text-red-600">{fieldErrors.password[0]}</p>
                 )}
