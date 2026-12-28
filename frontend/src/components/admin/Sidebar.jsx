@@ -80,7 +80,7 @@ const NAV_ITEMS = [
     },
 ];
 
-export default function AdminSidebar({
+export default function Sidebar({
     adminName = 'Admin',
     isAuthenticated = true,
     onLogout,

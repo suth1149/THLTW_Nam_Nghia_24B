@@ -1,4 +1,4 @@
-export const instant = false;
+
 
 import AdminAuthShell from '../components/admin/AdminAuthShell';
 
