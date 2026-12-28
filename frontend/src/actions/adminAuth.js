@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api';
 const ADMIN_TOKEN_COOKIE = 'admin_token';
+const ALLOWED_ROLES = new Set(['admin', 'staff']);
 
 async function setAdminCookie(token) {
     const cookieStore = await cookies();
@@ -59,14 +60,12 @@ export async function adminLoginAction(payload) {
             };
         }
 
-        // Kiểm tra quyền role (tùy backend lưu 'admin' hay số 1)
-        if (user?.role && user.role !== 'admin') {
+        if (user?.role && !ALLOWED_ROLES.has(String(user.role))) {
             return {
                 success: false,
                 message: 'Tài khoản này không có quyền truy cập trang quản trị.',
             };
         }
-
 
         if (
             user?.status !== undefined &&
@@ -81,7 +80,7 @@ export async function adminLoginAction(payload) {
         }
 
         await setAdminCookie(token);
-        return { success: true, message: 'Đăng nhập thành công.', user };
+        return { success: true, message: 'Đăng nhập thành công.', user, token };
     } catch {
         return {
             success: false,
@@ -92,6 +91,23 @@ export async function adminLoginAction(payload) {
 
 export async function adminLogoutAction() {
     const cookieStore = await cookies();
+    const token = cookieStore.get(ADMIN_TOKEN_COOKIE)?.value;
+
+    if (token) {
+        try {
+            await fetch(`${API_URL}/logout`, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                cache: 'no-store',
+            });
+        } catch {
+            // Vẫn tiếp tục xóa cookie phía client nếu mạng/API lỗi
+        }
+    }
+
     cookieStore.delete(ADMIN_TOKEN_COOKIE);
 }
 
