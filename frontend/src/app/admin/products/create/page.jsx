@@ -43,9 +43,6 @@ export default function CreateProductPage() {
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-xl font-bold text-[#0F172A]">Thêm sản phẩm mới</h1>
-                    <p className="text-sm text-[#64748B]">
-                        Tạo bản ghi mới theo schema products
-                    </p>
                 </div>
                 <Link
                     href="/admin/products"

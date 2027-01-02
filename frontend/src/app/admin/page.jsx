@@ -203,9 +203,6 @@ export default function AdminDashboardPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 className="text-xl font-bold text-[#0F172A]">Dashboard</h1>
-                    <p className="text-sm text-[#64748B]">
-                        Tổng quan vận hành cửa hàng (dữ liệu mẫu e-commerce)
-                    </p>
                 </div>
                 <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
                     {Object.entries(PERIOD_DATA).map(([key, cfg]) => (

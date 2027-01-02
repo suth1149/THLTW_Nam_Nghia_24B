@@ -70,7 +70,7 @@ export default function EditProductPage() {
                         Chỉnh sửa sản phẩm #{id}
                     </h1>
                     <p className="text-sm text-[#64748B]">
-                        Cập nhật thông tin, bảo hành và specifications
+                        Cập nhật thông tin và bảo hành sản phẩm
                     </p>
                 </div>
                 <Link
