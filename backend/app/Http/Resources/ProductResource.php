@@ -20,6 +20,8 @@ class ProductResource extends JsonResource
             'is_featured'     => (bool) $this->is_featured,
             'status'          => $this->status,
             'created_at'      => $this->created_at?->format('Y-m-d H:i:s'),
+            'updated_at'      => $this->updated_at?->format('Y-m-d H:i:s'),
+            'deleted_at'      => $this->deleted_at?->format('Y-m-d H:i:s'),
             
             'category'        => new CategoryResource($this->whenLoaded('category')),
             'brand'           => new BrandResource($this->whenLoaded('brand')),

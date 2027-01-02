@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\UploadController as AdminUploadController;
 
 /*-------------------------------------------------------------------------
 |--------------------------------------------------------------------------
@@ -136,6 +137,9 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin,staff'])->group(
     Route::post('/products', [AdminProductController::class, 'store']);
     Route::put('/products/{id}', [AdminProductController::class, 'update'])->whereNumber('id');
     Route::delete('/products/{id}', [AdminProductController::class, 'destroy'])->whereNumber('id');
+
+    // ================= UPLOAD ADMIN =================
+    Route::post('/upload', [AdminUploadController::class, 'store']);
 
     // ================= ORDERS ADMIN =================
     Route::get('/orders', [AdminOrderController::class, 'index']);
